@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
+import { create } from 'zustand';
 import type Konva from 'konva';
 import {
   COARSE_GRID_MM,
@@ -12,6 +13,11 @@ import {
 } from '../lib/editorGrid';
 import { useProjectStore } from '../store/projectStore';
 
+// Session preferences survive switching away from the manual editor.
+export const useEditorGrid = create<{ advanced: boolean; mode: GridMode; spacing: number }>(() => ({
+  advanced: false, mode: 'Square', spacing: FINE_GRID_MM,
+}));
+
 export function LayoutEditor() {
   const shellRef = useRef<HTMLDivElement>(null);
   const [stageSize, setStageSize] = useState({ width: 396, height: 370 });
@@ -20,10 +26,8 @@ export function LayoutEditor() {
   const [gridColumns, setGridColumns] = useState(5);
   const [gridRows, setGridRows] = useState(3);
   const [gridPitch, setGridPitch] = useState(30);
-  const [advanced, setAdvanced] = useState(false);
-  const [mode, setMode] = useState<GridMode>('Square');
-  const [spacingDraft, setSpacingDraft] = useState(String(FINE_GRID_MM));
-  const spacing = Math.min(100, Math.max(2, Number(spacingDraft) || FINE_GRID_MM));
+  const { advanced, mode, spacing } = useEditorGrid();
+  const [spacingDraft, setSpacingDraft] = useState(String(spacing));
   const [zoom, setZoom] = useState(1);
   const [editingPairId, setEditingPairId] = useState<string | null>(null);
   const [editingChannel, setEditingChannel] = useState('');
@@ -191,7 +195,7 @@ export function LayoutEditor() {
             <Line points={[width / 2, 0, width / 2, height]} stroke="#7e878e" strokeWidth={1} />
             <Line points={[0, height / 2, width, height / 2]} stroke="#7e878e" strokeWidth={1} />
           </Layer>
-          <Layer>
+          <Layer listening={editorTool === 'select'}>
             {layout.pairs.map((pair) => {
               const source = byId.get(pair.sourceId);
               const detector = byId.get(pair.detectorId);
@@ -286,20 +290,26 @@ export function LayoutEditor() {
 
       <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>
         <button type="button" className="control-block-title collapsible-control-toggle"
-          aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+          aria-expanded={advanced} onClick={() => useEditorGrid.setState({ advanced: !advanced })}>
           <span>ADVANCED</span><code>{advanced ? '−' : '+'}</code>
         </button>
         {advanced && (
           <div className="collapsible-control-body">
             <div className="parameter-grid two">
               <label><span>SNAP GRID</span>
-                <select value={mode} onChange={(event) => setMode(event.target.value as GridMode)}>
+                <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode })}>
                   {GRID_MODES.map((name) => <option key={name}>{name}</option>)}
                 </select>
               </label>
               <label><span>SPACING MM</span>
                 <input type="number" min={2} max={100} step={0.5} disabled={mode === 'Free'}
-                  value={spacingDraft} onChange={(event) => setSpacingDraft(event.target.value)}
+                  value={spacingDraft} onChange={(event) => {
+                    setSpacingDraft(event.target.value);
+                    const value = event.target.valueAsNumber;
+                    if (Number.isFinite(value)) {
+                      useEditorGrid.setState({ spacing: Math.min(100, Math.max(2, value)) });
+                    }
+                  }}
                   onBlur={() => setSpacingDraft(String(spacing))} />
               </label>
             </div>

@@ -13,14 +13,17 @@ const h = Math.sqrt(3) / 2;
 // their orientation makes the four edges at each shared corner orthogonal.
 function cairoTile(): Tile {
   const edges: Edge[] = [];
-  const side = 2 * h;
+  // The central edge is shorter than the four diagonal edges. Make it
+  // one pitch so the spacing control always specifies the minimum distance.
+  const unit = 1 / (2 * h - 1);
+  const side = 2 * h * unit;
   for (const i of [0, 1]) {
     for (const j of [0, 1]) {
       const point = (x: number, y: number): Vec2 => i === j
         ? [i * side + x, j * side + y]
         : [i * side + y, j * side + x];
-      const a = point(0.5, h);
-      const b = point(side - 0.5, h);
+      const a = point(unit / 2, side / 2);
+      const b = point(side - unit / 2, side / 2);
       edges.push([a, b], [a, point(0, 0)], [a, point(0, side)],
         [b, point(side, 0)], [b, point(side, side)]);
     }

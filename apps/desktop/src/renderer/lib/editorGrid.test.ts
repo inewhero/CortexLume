@@ -48,3 +48,34 @@ describe('advanced grid', () => {
     },
   );
 });
+
+it.each([
+  ['Triangular', 3],
+  ['Pentagonal', 5],
+  ['Hexagonal', 6],
+] as const)('draws %s faces with the requested minimum pitch', (mode, sides) => {
+  const edges: [number, number, number, number][] = [];
+  traceGrid(mode, 80, 80, 5, (x, y, a, b) => {
+    edges.push([x, y, a, b], [a, b, x, y]);
+  });
+  expect(Math.min(...edges.map(([x, y, a, b]) => Math.hypot(a - x, b - y)))).toBeCloseTo(5);
+  // Follow each face bordering the origin by taking the first clockwise
+  // turn from the reverse of the incoming edge.
+  const starts = edges.filter(([x, y]) => Math.hypot(x, y) < 1e-7);
+  expect(starts.length).toBeGreaterThan(2);
+  for (const start of starts) {
+    let [x, y, a, b] = start;
+    let count = 1;
+    while (Math.hypot(a, b) > 1e-7 && count <= sides) {
+      const reverse = Math.atan2(y - b, x - a);
+      const next = edges.filter(([i, j, k, l]) =>
+        Math.hypot(i - a, j - b) < 1e-7 && Math.hypot(k - x, l - y) > 1e-7);
+      const angle = (k: number, l: number) =>
+        (reverse - Math.atan2(l - b, k - a) + 2 * Math.PI) % (2 * Math.PI);
+      next.sort((p, q) => angle(p[2], p[3]) - angle(q[2], q[3]));
+      [x, y, a, b] = next[0]!;
+      count++;
+    }
+    expect(count).toBe(sides);
+  }
+});
