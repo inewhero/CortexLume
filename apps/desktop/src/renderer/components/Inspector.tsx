@@ -42,20 +42,18 @@ function ProbabilityList({ values }: { values: Array<{ label: string; probabilit
 
 export function Inspector() {
   const [corticalRegions, setCorticalRegions] = useState<Array<{ label: string; probability: number }>>([]);
-  const [materialPopup, setMaterialPopup] = useState<keyof AnatomyAppearance | null>(null);
-  const materialPopupRef = useRef<HTMLDivElement>(null);
   const [digitizerDialog, setDigitizerDialog] = useState<{ kind: 'import'; data: DigitizerImport } | { kind: 'manual' } | null>(null);
   const [targetMapDialog, setTargetMapDialog] = useState(false);
   const [fivePointTargets, setFivePointTargets] = useState<Record<FivePointLabel, Vec3> | null>(null);
   const {
-    project, projectPath, anatomyVisibility, anatomyAppearance,
+    project, projectPath,
     selectedInstanceId, selectedHeadOptodeId, selectedHeadPairId,
     newProject, loadProject, setProjectPath, setProjectName, setToast,
     projectOperation, setProjectOperation,
-    setProjectionMode, resetInstanceOverride, setAnatomyLayer, setAnatomyAppearance,
+    setProjectionMode, resetInstanceOverride,
     setBidsSettingsExpanded, setDefaultDepth, setPairDepthOverride,
     confirmDigitizerMapping, confirmFivePointCalibration, setDigitizerPreview,
-    functionalTarget, setFunctionalTarget, setFunctionalTargetVisible,
+    setFunctionalTarget,
     anatomicalCoverage, anatomicalCoverageEnabled, anatomicalCoverageMode,
     selectedCoverageRegionIndex, anatomicalCoverageError,
     setAnatomicalCoverageEnabled, setAnatomicalCoverageMode, setSelectedCoverageRegion,
@@ -168,15 +166,6 @@ export function Inspector() {
     return () => { current = false; };
   }, [cortical?.[0], cortical?.[1], cortical?.[2], pair?.id, atlasPathKey, project.projectionSettings.atlasProbabilityThreshold]);
 
-  useEffect(() => {
-    const closeMaterialPopup = (event: PointerEvent) => {
-      const target = event.target as HTMLElement;
-      if (target.closest('[data-material-trigger]') || materialPopupRef.current?.contains(target)) return;
-      setMaterialPopup(null);
-    };
-    document.addEventListener('pointerdown', closeMaterialPopup);
-    return () => document.removeEventListener('pointerdown', closeMaterialPopup);
-  }, []);
 
   const openProject = async () => {
     try {
@@ -403,73 +392,7 @@ export function Inspector() {
         onToast={setToast}
       />}
 
-      <section className="control-block">
-        <div className="control-block-title"><span>ANATOMY LAYERS</span></div>
-        <div className="layer-list">
-          {ANATOMY_LAYERS.map((layer) => {
-            const materialLayer = layer.key === 'grayMatter' || layer.key === 'whiteMatter' ? layer.key : null;
-            const material = materialLayer ? anatomyAppearance[materialLayer] : null;
-            return <Fragment key={layer.key}>
-              <div className="layer-row">
-                <span><code>{layer.code}</code>{layer.label}</span>
-                <div className="layer-row-actions">
-                  {materialLayer && material && <button
-                    type="button"
-                    data-material-trigger
-                    className="material-swatch"
-                    style={{ backgroundColor: material.color }}
-                    aria-label={`Edit ${layer.label} material`}
-                    title="Color and opacity"
-                    onClick={() => setMaterialPopup((current) => current === materialLayer ? null : materialLayer)}
-                  />}
-                  <input
-                    aria-label={`${layer.code} ${layer.label}`}
-                    type="checkbox"
-                    checked={anatomyVisibility[layer.key]}
-                    onChange={(event) => setAnatomyLayer(layer.key, event.target.checked)}
-                  />
-                </div>
-                {materialLayer && material && materialPopup === materialLayer && (
-                  <div className="layer-material-popover" ref={materialPopupRef}>
-                    <div className="material-popover-title"><strong>{layer.label}</strong><code>{Math.round(material.opacity * 100)}%</code></div>
-                    <label className="material-color-field">
-                      <span>COLOR</span>
-                      <input
-                        type="color" value={material.color}
-                        aria-label={`${layer.label} color`}
-                        onChange={(event) => setAnatomyAppearance(materialLayer, { color: event.target.value })}
-                      />
-                      <code>{material.color.toUpperCase()}</code>
-                    </label>
-                    <label className="material-opacity-field">
-                      <span>OPACITY</span>
-                      <input
-                        type="range" min={5} max={100} step={1}
-                        value={Math.round(material.opacity * 100)}
-                        aria-label={`${layer.label} opacity`}
-                        onInput={(event) => setAnatomyAppearance(materialLayer, { opacity: Number(event.currentTarget.value) / 100 })}
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
-              {layer.key === 'whiteMatter' && functionalTarget && (
-                <div className="layer-row functional-map-layer">
-                  <span title={functionalTarget.target.label}><code>FMAP</code>Functional map</span>
-                  <div className="layer-row-actions">
-                    <input
-                      aria-label="FMAP Functional map"
-                      type="checkbox"
-                      checked={project.surfaceOverlay === 'functional-target'}
-                      onChange={(event) => setFunctionalTargetVisible(event.target.checked)}
-                    />
-                  </div>
-                </div>
-              )}
-            </Fragment>;
-          })}
-        </div>
-      </section>
+      <AnatomyLayers store={useProjectStore} />
 
       <section className="control-block">
         <div className="control-block-title"><span>PROJECTION</span></div>
@@ -614,5 +537,91 @@ export function Inspector() {
         </section>
       )}
     </div>
+  );
+}
+
+export function AnatomyLayers({ store }: { store: typeof useProjectStore }) {
+  const { project, anatomyVisibility, anatomyAppearance, setAnatomyLayer, setAnatomyAppearance,
+    functionalTarget, setFunctionalTargetVisible } = store();
+  const [materialPopup, setMaterialPopup] = useState<keyof AnatomyAppearance | null>(null);
+  const materialPopupRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const closeMaterialPopup = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('[data-material-trigger]') || materialPopupRef.current?.contains(target)) return;
+      setMaterialPopup(null);
+    };
+    document.addEventListener('pointerdown', closeMaterialPopup);
+    return () => document.removeEventListener('pointerdown', closeMaterialPopup);
+  }, []);
+
+  return (
+    <section className="control-block">
+      <div className="control-block-title"><span>ANATOMY LAYERS</span></div>
+      <div className="layer-list">
+        {ANATOMY_LAYERS.map((layer) => {
+          const materialLayer = layer.key === 'grayMatter' || layer.key === 'whiteMatter' ? layer.key : null;
+          const material = materialLayer ? anatomyAppearance[materialLayer] : null;
+          return <Fragment key={layer.key}>
+            <div className="layer-row">
+              <span><code>{layer.code}</code>{layer.label}</span>
+              <div className="layer-row-actions">
+                {materialLayer && material && <button
+                  type="button"
+                  data-material-trigger
+                  className="material-swatch"
+                  style={{ backgroundColor: material.color }}
+                  aria-label={`Edit ${layer.label} material`}
+                  title="Color and opacity"
+                  onClick={() => setMaterialPopup((current) => current === materialLayer ? null : materialLayer)}
+                />}
+                <input
+                  aria-label={`${layer.code} ${layer.label}`}
+                  type="checkbox"
+                  checked={anatomyVisibility[layer.key]}
+                  onChange={(event) => setAnatomyLayer(layer.key, event.target.checked)}
+                />
+              </div>
+              {materialLayer && material && materialPopup === materialLayer && (
+                <div className="layer-material-popover" ref={materialPopupRef}>
+                  <div className="material-popover-title"><strong>{layer.label}</strong><code>{Math.round(material.opacity * 100)}%</code></div>
+                  <label className="material-color-field">
+                    <span>COLOR</span>
+                    <input
+                      type="color" value={material.color}
+                      aria-label={`${layer.label} color`}
+                      onChange={(event) => setAnatomyAppearance(materialLayer, { color: event.target.value })}
+                    />
+                    <code>{material.color.toUpperCase()}</code>
+                  </label>
+                  <label className="material-opacity-field">
+                    <span>OPACITY</span>
+                    <input
+                      type="range" min={5} max={100} step={1}
+                      value={Math.round(material.opacity * 100)}
+                      aria-label={`${layer.label} opacity`}
+                      onInput={(event) => setAnatomyAppearance(materialLayer, { opacity: Number(event.currentTarget.value) / 100 })}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+            {layer.key === 'whiteMatter' && functionalTarget && (
+              <div className="layer-row functional-map-layer">
+                <span title={functionalTarget.target.label}><code>FMAP</code>Functional map</span>
+                <div className="layer-row-actions">
+                  <input
+                    aria-label="FMAP Functional map"
+                    type="checkbox"
+                    checked={project.surfaceOverlay === 'functional-target'}
+                    onChange={(event) => setFunctionalTargetVisible(event.target.checked)}
+                  />
+                </div>
+              </div>
+            )}
+          </Fragment>;
+        })}
+      </div>
+    </section>
   );
 }

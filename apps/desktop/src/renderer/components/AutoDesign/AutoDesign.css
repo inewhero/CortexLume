@@ -23,6 +23,8 @@
 .auto-design .ad-actions, .auto-design .ad-row { display: flex; align-items: center; gap: 6px; }
 .auto-design .ad-row { justify-content: space-between; min-height: 30px; }
 .auto-design .ad-actions > * { flex: 1; min-width: 0; padding-inline: 4px; }
+.auto-design .ad-apply { position: sticky; bottom: 0; padding: 4px 0; background: var(--surface); }
+.auto-design .ad-apply select { flex: 1.7; }
 .auto-design .ad-actions [aria-pressed="true"] { background: #313a3d; color: white; }
 .auto-design progress { accent-color: var(--accent); }
 .auto-design fieldset > select { width: 100%; font-family: var(--font-ui); }

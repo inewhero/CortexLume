@@ -21,13 +21,14 @@ function TargetDescription({ description }: { description: string }) {
 }
 
 export interface QuickTargetProps {
+  compact?: boolean;
   selectedTarget: QuickTargetSummary | null;
   statistic?: string | undefined;
   onSelect(id: string): Promise<void> | void;
   onClear(): void;
 }
 
-export function QuickTarget({ selectedTarget, statistic, onSelect, onClear }: QuickTargetProps) {
+export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, compact = false }: QuickTargetProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<QuickTargetSearchItem[]>([]);
@@ -80,6 +81,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear }: Qu
     try {
       await onSelect(item.id);
       if (requestId.current !== currentRequest) return;
+      if (compact) setExpanded(false);
       setQuery('');
       setResults([]);
       setSearchState('idle');
@@ -125,18 +127,21 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear }: Qu
                 <button type="button" onClick={clearTarget} aria-label={`Clear ${target.label} target`}>CLEAR</button>
               </div>
             </div>
-            {target.description && <TargetDescription description={target.description} />}
+            {!compact && target.description && <TargetDescription description={target.description} />}
             <dl className="target-facts">
               <div><dt>STUDIES</dt><dd>{target.studyCount?.toLocaleString() ?? '—'}</dd></div>
               <div><dt>SIDE</dt><dd>{target.laterality?.toUpperCase() ?? '—'}</dd></div>
             </dl>
             {(target.peakRegions?.length ?? 0) > 0 && <div className="target-regions"><span>PEAK REGIONS</span><ol>{target.peakRegions?.slice(0, 3).map((region) => <li key={region}><span>{region}</span></li>)}</ol></div>}
-            <p className="target-guidance"><b>HEATMAP ACTIVE IN 3D ALIGN.</b> Design the S/D geometry below, then place the patch over the highlighted cortex.</p>
+            {!compact && <p className="target-guidance"><b>HEATMAP ACTIVE IN 3D ALIGN.</b> Design the S/D geometry below, then place the patch over the highlighted cortex.</p>}
             <button className="target-change" type="button" onClick={() => { setChanging(true); setQuery(''); void runSearch(''); }}>CHANGE TARGET</button>
           </div>
         ) : (
           <div className="quick-target-picker">
-            <div className="target-picker-intro"><p>{target ? `Choose a replacement for ${target.label}. The current layout will not change.` : 'Choose a literature-derived cortical target before designing the optode geometry.'}</p>{target && <button type="button" onClick={() => setChanging(false)}>CANCEL</button>}</div>
+            {(!compact || target) && <div className="target-picker-intro">
+              {!compact && <p>{target ? `Choose a replacement for ${target.label}. The current layout will not change.` : 'Choose a literature-derived cortical target before designing the optode geometry.'}</p>}
+              {target && <button type="button" onClick={() => setChanging(false)}>CANCEL</button>}
+            </div>}
             <form role="search" onSubmit={(event) => { event.preventDefault(); void runSearch(); }}>
               <input
                 type="search"

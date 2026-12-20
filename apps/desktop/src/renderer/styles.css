@@ -300,6 +300,8 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .segmented button:last-child { border-right: 0; }
 .segmented button.active { color: #fff; background: #293235; }
 .segmented.full-width button { flex: 1; }
+.design-mode { margin-bottom: 10px; }
+.plan-import { width: 100%; margin: 6px 0; }
 .viewport-controls .segmented { border-color: #536064; background: #222a2dcc; }
 .viewport-controls .segmented button { color: #abb4b6; border-color: #536064; }
 .viewport-controls .segmented button.active { color: #171b1d; background: var(--accent); }

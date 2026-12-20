@@ -6,7 +6,8 @@ interface ResultsProps {
   result: AutomaticPlanningResult;
   selectedId: string | null;
   onSelect(id: string): void;
-  onApply(): void;
+  onApply(replace: boolean): void;
+  canReplace?: boolean;
   onCancel(): void;
 }
 
@@ -29,7 +30,8 @@ function priority(candidate: PlanningCandidateSummary, order: string) {
   }
 }
 
-export function AutoDesignResults({ result, selectedId, onSelect, onApply, onCancel }: ResultsProps) {
+export function AutoDesignResults({ result, selectedId, onSelect, onApply, onCancel, canReplace }: ResultsProps) {
+  const [replace, setReplace] = useState(false);
   const [order, setOrder] = useState('rank');
   const record = result.projects[0]?.planning;
   if (!record) return null;
@@ -69,8 +71,13 @@ export function AutoDesignResults({ result, selectedId, onSelect, onApply, onCan
         </span>
         {rejectionReasons.map(reason => <span className="ad-warning" key={reason}>{reasonLabel(reason)}</span>)}
       </button>)}
-    <div className="ad-actions">
-      <button className="primary" type="button" disabled={!applicable} onClick={onApply}>Apply</button>
+    <div className="ad-actions ad-apply">
+      <select aria-label="Apply to" value={replace && canReplace ? 'replace' : 'new'}
+        onChange={event => setReplace(event.target.value === 'replace')}>
+        <option value="new">New project</option>
+        {canReplace && <option value="replace">Replace layout</option>}
+      </select>
+      <button className="primary" type="button" disabled={!applicable} onClick={() => onApply(Boolean(canReplace && replace))}>Apply</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>
   </section>;

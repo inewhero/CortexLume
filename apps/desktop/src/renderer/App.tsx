@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BidsSettings } from './components/BidsSettings';
-import { Inspector } from './components/Inspector';
+import { AnatomyLayers, Inspector } from './components/Inspector';
 import { LayoutLibrary } from './components/LayoutLibrary';
-import { QuickTargetController } from './components/QuickTarget';
+import { QuickTarget, QuickTargetController } from './components/QuickTarget';
+import { TargetMapImportDialog } from './components/TargetMapImportDialog';
+import { AutoDesignPanel, AutoDesignResults } from './components/AutoDesign';
+import { usePlanningWorkspace } from './store/usePlanningWorkspace';
+import { ViewportStore } from './store/viewportStore';
 import { TopBar } from './components/TopBar';
 import type { UpdateCheckResult } from '../shared/startup';
 import { useProjectStore } from './store/projectStore';
@@ -42,6 +46,11 @@ function PanelFrame({ title, side, collapsed = false, children }: {
 }
 
 export function App() {
+  const plan = usePlanningWorkspace();
+  const [importing, setImporting] = useState(false);
+  const settings = useProjectStore(state => state.project.projectionSettings);
+  const busy = useProjectStore(state => state.projectOperation !== null);
+  const quick = plan.target?.provenance.sourceKind === 'neurosynth-quick' ? plan.target : null;
   const loadProject = useProjectStore((state) => state.loadProject);
   const setProjectPath = useProjectStore((state) => state.setProjectPath);
   const setToast = useProjectStore((state) => state.setToast);
@@ -114,19 +123,53 @@ export function App() {
       <main className="workspace" style={{ gridTemplateColumns: columns }}>
         <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible}>
           <div className="scroll-panel">
-            <QuickTargetController />
-            <Suspense fallback={<WorkspaceLoadingFallback label="2D EDITOR" />}><LayoutEditor /></Suspense>
-            <BidsSettings />
-            <LayoutLibrary />
+            <div className="segmented full-width design-mode" role="group" aria-label="Design mode">
+              <button className={!plan.auto ? 'active' : ''} aria-pressed={!plan.auto}
+                onClick={() => { if (plan.auto) { setImporting(false); plan.leave(); } }}>Manual</button>
+              <button className={plan.auto ? 'active' : ''} aria-pressed={plan.auto} disabled={busy}
+                onClick={() => { if (!plan.auto) plan.enter(); }}>Auto</button>
+            </div>
+            {plan.auto ? <>
+              <AutoDesignPanel functionalTargetName={plan.target?.target.label ?? null}
+                regions={plan.regions} onRegionChange={plan.region}
+                initialSettings={{ optodeRadiusMm: settings.optodeRadiusMm ?? 3.6, transmissionDepthMm: settings.defaultDepthMm ?? 25 }}
+                running={plan.running} progress={plan.progress} onGenerate={(config) => {
+                  setRightVisible(true);
+                  void plan.generate(config);
+                }} onCancel={plan.reset} onChange={plan.reset}
+                targetPicker={<>
+                  <QuickTarget compact selectedTarget={quick?.target ?? null} statistic={quick?.provenance.statistic}
+                    onSelect={plan.quickTarget}
+                    onClear={() => plan.functional(null)} />
+                  <button className="plan-import" onClick={() => setImporting(true)}>Import NIfTI</button>
+                </>} />
+              {importing && <TargetMapImportDialog importMap={space => window.cortexlume.input.targetNifti(space)}
+                onApply={plan.functional} onClose={() => setImporting(false)} onToast={plan.preview.getState().setToast} />}
+              {plan.error && <div role="alert" className="control-block">{plan.error}</div>}
+            </> : <>
+              {plan.undo && <button className="plan-import" onClick={plan.undo}>Undo Auto Design</button>}
+              <QuickTargetController />
+              <Suspense fallback={<WorkspaceLoadingFallback label="2D EDITOR" />}><LayoutEditor /></Suspense>
+              <BidsSettings />
+              <LayoutLibrary />
+            </>}
           </div>
         </PanelFrame>
         <PanelFrame title="3D Align">
-          <Suspense fallback={<WorkspaceLoadingFallback label="3D VIEW" />}><HeadViewport /></Suspense>
+          <ViewportStore.Provider value={plan.auto ? plan.preview : useProjectStore}>
+            <Suspense fallback={<WorkspaceLoadingFallback label="3D VIEW" />}><HeadViewport preview={plan.auto} /></Suspense>
+          </ViewportStore.Provider>
           <button className="boundary-toggle boundary-left" onClick={() => setLeftVisible((value) => !value)} title={leftVisible ? 'Collapse Optode Design' : 'Open Optode Design'}>{leftVisible ? '‹' : '›'}</button>
           <button className="boundary-toggle boundary-right" onClick={() => setRightVisible((value) => !value)} title={rightVisible ? 'Collapse Info Panel' : 'Open Info Panel'}>{rightVisible ? '›' : '‹'}</button>
         </PanelFrame>
         <PanelFrame title="Info Panel" side="right" collapsed={!rightVisible}>
-          <div className="scroll-panel"><Inspector /></div>
+          <div className="scroll-panel">
+            {plan.auto ? <>
+              {plan.result && <AutoDesignResults result={plan.result} selectedId={plan.selectedId}
+                onSelect={plan.select} onApply={plan.apply} canReplace={plan.canReplace} onCancel={plan.leave} />}
+              <AnatomyLayers store={plan.preview} />
+            </> : <Inspector />}
+          </div>
         </PanelFrame>
       </main>
     </div>

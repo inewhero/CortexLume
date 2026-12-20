@@ -40,6 +40,20 @@ describe('QuickTarget', () => {
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('working-memory'));
   });
 
+  it('collapses after selection in Auto Design and omits manual placement guidance', async () => {
+    setBridge({ quickTargetSearch: vi.fn().mockResolvedValue([target]), quickTargetMap: vi.fn() });
+    const props = { compact: true, onSelect: vi.fn(), onClear: vi.fn() };
+    const { rerender } = render(<QuickTarget {...props} selectedTarget={null} />);
+    const toggle = screen.getByRole('button', { name: /quick target/i });
+    fireEvent.click(toggle);
+    fireEvent.click(await screen.findByRole('button', { name: /working memory/i }));
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+    rerender(<QuickTarget {...props} selectedTarget={target} />);
+    fireEvent.click(toggle);
+    expect(screen.queryByText(/Design the S\/D geometry/)).toBeNull();
+    expect(screen.getByText('Working memory')).toBeVisible();
+  });
+
   it('shows the curated domain and subdomain in search results', async () => {
     setBridge({
       quickTargetSearch: vi.fn().mockResolvedValue([target]),
