@@ -41,8 +41,9 @@ async function run(job: PlanningJob) {
     'kind' in request.target ? request.target : describeTarget(target),
     { ...request, patches }, { scienceRequest, onProgress });
   onProgress('projects');
+  const name = `${target.target.label.trim().slice(0, 120) || 'CortexLume'} · Auto Design`;
   const projects = await Promise.all(plan.candidates.map((candidate) =>
-    buildPlannedProject(assets, plan, candidate, job, target.target.label.slice(0, 120))));
+    buildPlannedProject(assets, plan, candidate, job, name)));
   send({ type: 'complete', result: { projects, recommendedCandidateId: plan.recommendedCandidateId } });
 }
 

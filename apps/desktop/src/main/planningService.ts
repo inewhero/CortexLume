@@ -263,7 +263,7 @@ export async function generateLayoutPlan(
 export async function buildPlannedProject(
   assets: LoadedHeadModel, entry: LayoutPlan, candidate: PlannerCandidate,
   options: { templateRoot: string; applicationVersion: string; clock?: () => number },
-  projectName?: string,
+  projectName: string,
 ): Promise<CortexLumeProject> {
   const manifestBytes = await readFile(path.join(options.templateRoot, 'manifest.json'));
   const templateManifest = JSON.parse(manifestBytes.toString('utf8')) as { assetVersion: string };
@@ -289,10 +289,7 @@ export async function buildPlannedProject(
   return CortexLumeProjectSchema.parse({
     format: 'cortexlume-project', formatVersion: 3,
     id: deterministicUuid(entry.requestHash, `project:${selectedId}`),
-    name: (() => {
-      const baseName = projectName?.trim() || source?.name;
-      return baseName ? `${baseName} · Agent plan` : 'CortexLume Agent plan';
-    })(),
+    name: projectName,
     createdAt: timestamp, updatedAt: timestamp,
     template: {
       id: 'MNI152NLin6Asym', assetVersion: templateManifest.assetVersion, coordinateConvention: 'RAS+', units: 'mm', verified: true,

@@ -582,7 +582,9 @@ export class CortexLumeMcpRuntime {
       const candidate = entry.candidates.find((item) => item.summary.stableId === candidateId);
       if (!candidate) throw new Error('candidateId does not belong to this plan.');
       if (!candidate.summary.accepted) throw new Error(`Rejected candidate cannot be saved: ${candidate.summary.rejectionReasons.join(', ')}`);
-      const project = await buildPlannedProject(await this.head(), entry, candidate, this.options, projectName);
+      const baseName = projectName?.trim() || entry.sourceProject?.name;
+      const name = baseName ? `${baseName} · Agent plan` : 'CortexLume Agent plan';
+      const project = await buildPlannedProject(await this.head(), entry, candidate, this.options, name);
       const archive = createProjectArchive(project, this.options.applicationVersion);
       const destination = await this.writeUniqueAuthorizedOutput(outputPath, archive);
       // Hash the exact validated bytes passed to the durable writer. Reopening

@@ -1,10 +1,13 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { AutomaticPlanningRequestSchema, type PlanningStage } from '@cortexlume/contracts';
 import { createProjectArchive, readProjectArchiveDetailed } from '@cortexlume/project-io';
+import type { ScienceClient } from '@cortexlume/science-client';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { build } from 'vite';
+import { CortexLumeMcpRuntime } from './mcpServer';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 let output: string;
@@ -105,3 +108,54 @@ it('propagates worker validation failures without starting the mesh search', asy
   })).rejects.toThrow('vertexIndices');
   expect(stages).toEqual(['target']);
 });
+
+it('matches MCP rankings, recommendation and archived request hash for the same resolved quick target', async () => {
+  const quick = {
+    ...target,
+    target: { ...target.target, id: 'fixture:quick' },
+    provenance: { ...target.provenance, sourceKind: 'neurosynth-quick' },
+  };
+  const scienceRequest = async (route: string) => {
+    if (route === '/v1/targets/fixture%3Aquick') return quick;
+    if (route === '/v1/coverage/target-profile' || route === '/v1/coverage/anatomical-summary') return profile;
+    throw new Error(`Unexpected science request: ${route}`);
+  };
+  const input = AutomaticPlanningRequestSchema.parse({ ...request, target: quick, seed: 'entry-parity' });
+  const gui = await run(input, { ...options, signal: new AbortController().signal, scienceRequest });
+  const server = new CortexLumeMcpRuntime({
+    ...options, authorizedRoots: [output], openGui: vi.fn(),
+    science: { request: scienceRequest } as unknown as ScienceClient,
+  }).createServer();
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'planning-parity', version: options.applicationVersion });
+  await server.connect(serverTransport);
+  try {
+    await client.connect(clientTransport);
+    const planned = await client.callTool({
+      name: 'plan_project', arguments: { ...input, target: { kind: 'quick-target', id: quick.target.id } },
+    });
+    expect(planned.isError).not.toBe(true);
+    const plan = planned.structuredContent as Record<string, unknown>;
+    expect(plan.recommendedCandidateId).toBe(gui.recommendedCandidateId);
+    expect(gui.projects).toHaveLength(3);
+    const outputPath = path.join(output, 'parity.cortexlume');
+    const saved = await client.callTool({
+      name: 'save_project', arguments: {
+        planId: plan.planId, candidateId: plan.recommendedCandidateId, outputPath,
+      },
+    });
+    expect(saved.isError).not.toBe(true);
+    const mcp = readProjectArchiveDetailed(await readFile(outputPath)).project;
+    expect(mcp.name).toBe('CortexLume Agent plan');
+    expect(mcp.planning!.selectedCandidateId).toBe(gui.projects[0]!.planning!.selectedCandidateId);
+    for (const preview of gui.projects) {
+      expect(preview.name).toBe(`${label} · Auto Design`);
+      expect(preview.planning!.candidates).toEqual(plan.candidates);
+      expect(preview.planning!.canonicalRequestSha256).toBe(mcp.planning!.canonicalRequestSha256);
+      expect(preview.planning!.assetHashes).toEqual(mcp.planning!.assetHashes);
+    }
+  } finally {
+    await client.close();
+    await server.close();
+  }
+}, 90_000);
