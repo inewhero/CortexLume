@@ -358,7 +358,7 @@ function invalidateInstanceDerivedData(
   };
 }
 
-export const useProjectStore = create<ProjectStore>((set, get) => {
+export const createProjectStore = () => create<ProjectStore>((set, get) => {
   const initialProject = createProject();
   const snapshot = (project: CortexLumeProject) => JSON.stringify(project);
 
@@ -1234,3 +1234,5 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
     })),
   };
 });
+
+export const useProjectStore = createProjectStore();

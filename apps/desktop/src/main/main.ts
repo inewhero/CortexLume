@@ -473,6 +473,8 @@ function registerIpc(): void {
     return z.array(z.string().min(1).max(256)).max(512).parse(atlas.regions);
   });
   trustedHandle('planning:cancel', z.tuple([]), () => activePlan?.abort());
+  trustedHandle('planning:region-target', z.tuple([z.string().trim().min(1).max(256)]), async (_event, [label]) =>
+    FunctionalTargetMapSchema.parse(await scienceRequest('/v1/atlas/cortical-region-target', { label })));
   trustedHandle('planning:generate', z.tuple([AutomaticPlanningRequestSchema]), async (event, [request]) => {
     activePlan?.abort();
     const controller = new AbortController();

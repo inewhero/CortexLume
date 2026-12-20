@@ -16,6 +16,7 @@ type CortexLumeDesktopApi = DesktopApi & { startup: StartupRuntimeApi };
 const api: CortexLumeDesktopApi = {
   planning: {
     regions: () => ipcRenderer.invoke('planning:regions'),
+    regionTarget: (label) => ipcRenderer.invoke('planning:region-target', label),
     generate: (request) => ipcRenderer.invoke('planning:generate', request),
     cancel: () => ipcRenderer.invoke('planning:cancel'),
     onProgress: (callback) => {

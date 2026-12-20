@@ -1165,6 +1165,7 @@ export type PlanningStage = 'target' | 'search' | 'coverage' | 'projects';
 export interface DesktopApi {
   planning: {
     regions(): Promise<string[]>;
+    regionTarget(label: string): Promise<FunctionalTargetMap>;
     generate(request: AutomaticPlanningRequest): Promise<AutomaticPlanningResult | null>;
     cancel(): Promise<void>;
     onProgress(callback: (stage: PlanningStage) => void): () => void;
