@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
+import { Circle, Group, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
 import type Konva from 'konva';
 import {
   COARSE_GRID_MM,
   FINE_GRID_MM,
+  GRID_MODES,
+  type GridMode,
+  traceGrid,
   screenFromUv,
   uvFromScreen,
 } from '../lib/editorGrid';
@@ -17,6 +20,10 @@ export function LayoutEditor() {
   const [gridColumns, setGridColumns] = useState(5);
   const [gridRows, setGridRows] = useState(3);
   const [gridPitch, setGridPitch] = useState(30);
+  const [advanced, setAdvanced] = useState(false);
+  const [mode, setMode] = useState<GridMode>('Square');
+  const [spacingDraft, setSpacingDraft] = useState(String(FINE_GRID_MM));
+  const spacing = Math.min(100, Math.max(2, Number(spacingDraft) || FINE_GRID_MM));
   const [zoom, setZoom] = useState(1);
   const [editingPairId, setEditingPairId] = useState<string | null>(null);
   const [editingChannel, setEditingChannel] = useState('');
@@ -61,29 +68,45 @@ export function LayoutEditor() {
   const maxV = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[1]) + layout.gridSpacingMm));
   const fitScale = Math.max(1.2, Math.min(4, (width / 2 - 24) / maxU, (height / 2 - 24) / maxV));
   const scale = fitScale * zoom;
-  const fineGridPx = FINE_GRID_MM * scale;
+  const fineGridPx = spacing * scale;
   const gridLines = [];
-  for (let x = (width / 2) % fineGridPx; x <= width; x += fineGridPx) {
-    const uMm = Math.round((x - width / 2) / scale);
-    const coarse = uMm % COARSE_GRID_MM === 0;
-    gridLines.push(<Line
-      key={`x-${x}`}
-      points={[x, 0, x, height]}
-      stroke={coarse ? '#c2c8c5' : '#e0e4e1'}
-      strokeWidth={coarse ? 0.8 : 0.45}
-    />);
-  }
-  for (let y = (height / 2) % fineGridPx; y <= height; y += fineGridPx) {
-    const vMm = Math.round((height / 2 - y) / scale);
-    const coarse = vMm % COARSE_GRID_MM === 0;
-    gridLines.push(<Line
-      key={`y-${y}`}
-      points={[0, y, width, y]}
-      stroke={coarse ? '#c2c8c5' : '#e0e4e1'}
-      strokeWidth={coarse ? 0.8 : 0.45}
-    />);
+  if (mode === 'Square') {
+    for (let x = (width / 2) % fineGridPx; x <= width; x += fineGridPx) {
+      const uMm = Math.round((x - width / 2) / fineGridPx) * spacing;
+      const coarse = uMm % COARSE_GRID_MM === 0;
+      gridLines.push(<Line
+        key={`x-${x}`}
+        points={[x, 0, x, height]}
+        stroke={coarse ? '#c2c8c5' : '#e0e4e1'}
+        strokeWidth={coarse ? 0.8 : 0.45}
+      />);
+    }
+    for (let y = (height / 2) % fineGridPx; y <= height; y += fineGridPx) {
+      const vMm = Math.round((height / 2 - y) / fineGridPx) * spacing;
+      const coarse = vMm % COARSE_GRID_MM === 0;
+      gridLines.push(<Line
+        key={`y-${y}`}
+        points={[0, y, width, y]}
+        stroke={coarse ? '#c2c8c5' : '#e0e4e1'}
+        strokeWidth={coarse ? 0.8 : 0.45}
+      />);
+    }
+  } else if (mode !== 'Free') {
+    gridLines.push(
+      <Shape key={mode} x={width / 2} y={height / 2} scaleY={-1} stroke="#c2c8c5" strokeWidth={0.6}
+        sceneFunc={(context, shape) => {
+          context.beginPath();
+          traceGrid(mode, width / 2, height / 2, fineGridPx, (x, y, a, b) => {
+            context.moveTo(x, y);
+            context.lineTo(a, b);
+          });
+          context.strokeShape(shape);
+        }}
+      />,
+    );
   }
 
+  const pointerUv = (x: number, y: number) => uvFromScreen([x, y], width, height, scale, spacing, mode);
   const addAtPointer = (stage: Konva.Stage) => {
     if (editorTool === 'select') {
       selectOptode(null);
@@ -93,7 +116,7 @@ export function LayoutEditor() {
     if (!point) return;
     addOptode(
       editorTool === 'add-source' ? 'source' : 'detector',
-      uvFromScreen([point.x, point.y], width, height, scale),
+      pointerUv(point.x, point.y),
     );
   };
 
@@ -215,7 +238,7 @@ export function LayoutEditor() {
                   draggable={editorTool === 'select'}
                   dragBoundFunc={(position) => {
                     const snapped = screenFromUv(
-                      uvFromScreen([position.x, position.y], width, height, scale),
+                      pointerUv(position.x, position.y),
                       width,
                       height,
                       scale,
@@ -225,7 +248,7 @@ export function LayoutEditor() {
                   onMouseDown={(event) => { event.cancelBubble = true; selectOptode(optode.id); }}
                   onDragEnd={(event) => moveOptode(
                     optode.id,
-                    uvFromScreen([event.target.x(), event.target.y()], width, height, scale),
+                    pointerUv(event.target.x(), event.target.y()),
                   )}
                 >
                   {selected && <Circle radius={16} stroke="#111718" strokeWidth={1.5} />}
@@ -260,6 +283,29 @@ export function LayoutEditor() {
           />;
         })()}
       </div>
+
+      <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>
+        <button type="button" className="control-block-title collapsible-control-toggle"
+          aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+          <span>ADVANCED</span><code>{advanced ? '−' : '+'}</code>
+        </button>
+        {advanced && (
+          <div className="collapsible-control-body">
+            <div className="parameter-grid two">
+              <label><span>SNAP GRID</span>
+                <select value={mode} onChange={(event) => setMode(event.target.value as GridMode)}>
+                  {GRID_MODES.map((name) => <option key={name}>{name}</option>)}
+                </select>
+              </label>
+              <label><span>SPACING MM</span>
+                <input type="number" min={2} max={100} step={0.5} disabled={mode === 'Free'}
+                  value={spacingDraft} onChange={(event) => setSpacingDraft(event.target.value)}
+                  onBlur={() => setSpacingDraft(String(spacing))} />
+              </label>
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className={`control-block collapsible-control${quickMatrixExpanded ? ' is-expanded' : ' is-collapsed'}`}>
         <button
