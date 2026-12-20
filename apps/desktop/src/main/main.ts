@@ -27,6 +27,7 @@ import {
   FitPlacementResponseSchema,
   AtlasLabelSchema,
   FunctionalTargetMapSchema,
+  AutomaticPlanningRequestSchema,
   QuickTargetSummarySchema,
   TargetImportResultSchema,
   TargetImportSpaceSchema,
@@ -46,6 +47,7 @@ import {
   type ExportRunOptions,
 } from './projectExport';
 import { buildAtlasViewerExportAsync } from './atlasViewerExport';
+import { runAutomaticPlanning } from './automaticPlanning';
 import { createUniqueExportDirectory, writeExportBundle } from './exportBundleWriter';
 import { DIGITIZER_MAX_FILE_BYTES, parseDigitizerFile } from './digitizerImport';
 import { annotateProjectAtlas } from './projectAnnotation';
@@ -465,6 +467,37 @@ function launchBrainNet(
 }
 
 function registerIpc(): void {
+  let activePlan: AbortController | undefined;
+  trustedHandle('planning:regions', z.tuple([]), async () => {
+    const atlas = await scienceRequest<{ regions: string[] }>('/v1/atlas/cortical-regions');
+    return z.array(z.string().min(1).max(256)).max(512).parse(atlas.regions);
+  });
+  trustedHandle('planning:cancel', z.tuple([]), () => activePlan?.abort());
+  trustedHandle('planning:generate', z.tuple([AutomaticPlanningRequestSchema]), async (event, [request]) => {
+    activePlan?.abort();
+    const controller = new AbortController();
+    activePlan = controller;
+    const abort = () => controller.abort();
+    event.sender.once('destroyed', abort);
+    try {
+      const result = await runAutomaticPlanning(request, {
+        templateRoot: resolveTemplateRoot(),
+        applicationVersion: app.getVersion(),
+        scienceRequest,
+        signal: controller.signal,
+        onProgress(stage) {
+          if (!controller.signal.aborted) event.sender.send('planning:progress', stage);
+        },
+      });
+      return controller.signal.aborted ? null : result;
+    } catch (error) {
+      if (controller.signal.aborted) return null;
+      throw error;
+    } finally {
+      event.sender.removeListener('destroyed', abort);
+      if (activePlan === controller) activePlan = undefined;
+    }
+  });
   // Cast the large recursive project schema before composing IPC tuples. The
   // runtime parser remains the same, but TypeScript does not retain a fresh
   // full project output type for every handler registration (which otherwise

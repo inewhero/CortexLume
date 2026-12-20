@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   CortexLumeProject,
   DesktopApi,
+  PlanningStage,
   AnatomicalCoverageRequest,
   FitPlacementRequest,
   ProjectOperationProgress,
@@ -13,6 +14,16 @@ import type { McpScreenshotWorkerCompletion } from '../shared/mcpScreenshot';
 type CortexLumeDesktopApi = DesktopApi & { startup: StartupRuntimeApi };
 
 const api: CortexLumeDesktopApi = {
+  planning: {
+    regions: () => ipcRenderer.invoke('planning:regions'),
+    generate: (request) => ipcRenderer.invoke('planning:generate', request),
+    cancel: () => ipcRenderer.invoke('planning:cancel'),
+    onProgress: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, stage: PlanningStage) => callback(stage);
+      ipcRenderer.on('planning:progress', listener);
+      return () => ipcRenderer.removeListener('planning:progress', listener);
+    },
+  },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),

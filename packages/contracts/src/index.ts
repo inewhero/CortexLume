@@ -1130,7 +1130,45 @@ export const FitPlacementResponseSchema = z.object({
 });
 export type FitPlacementResponse = z.infer<typeof FitPlacementResponseSchema>;
 
+export const AutomaticPlanningRequestSchema = z.object({
+  target: z.union([
+    FunctionalTargetMapSchema,
+    z.object({ kind: z.literal('harvard-oxford-region'), label: z.string().trim().min(1).max(256) }).strict(),
+  ]),
+  patches: z.array(z.union([
+    z.object({
+      presetId: z.enum(['1s4d-cross-30mm', 'grid-2x2-30mm', 'grid-3x3-30mm', 'grid-3x5-30mm', 'grid-4x4-30mm']),
+      name: z.string().min(1).max(80).optional(),
+    }).strict(),
+    z.object({
+      name: z.string().min(1).max(80).optional(),
+      columns: z.number().int().min(1).max(12).default(5),
+      rows: z.number().int().min(1).max(12).default(3),
+      pitchMm: z.number().min(5).max(80).default(30),
+      reverseSourceDetector: z.boolean().default(false),
+      shortChannelCount: z.number().int().min(0).max(16).default(0),
+    }).strict(),
+  ])).min(1).max(4),
+  longChannelRangeMm: z.tuple([z.number().min(5).max(80), z.number().min(5).max(80)])
+    .refine(([min, max]) => min <= max).default([25, 40]),
+  optodeRadiusMm: z.number().min(1).max(15).default(3.6),
+  transmissionDepthMm: z.number().min(5).max(40).default(25),
+  seed: z.string().trim().min(1).max(200).default('cortexlume'),
+}).strict();
+export type AutomaticPlanningRequest = z.infer<typeof AutomaticPlanningRequestSchema>;
+export interface AutomaticPlanningResult {
+  projects: CortexLumeProject[];
+  recommendedCandidateId: string;
+}
+export type PlanningStage = 'target' | 'search' | 'coverage' | 'projects';
+
 export interface DesktopApi {
+  planning: {
+    regions(): Promise<string[]>;
+    generate(request: AutomaticPlanningRequest): Promise<AutomaticPlanningResult | null>;
+    cancel(): Promise<void>;
+    onProgress(callback: (stage: PlanningStage) => void): () => void;
+  };
   window: {
     minimize(): Promise<void>;
     toggleMaximize(): Promise<boolean>;
