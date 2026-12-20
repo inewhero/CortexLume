@@ -18,6 +18,8 @@ export const useEditorGrid = create<{ advanced: boolean; mode: GridMode; spacing
   advanced: false, mode: 'Square', spacing: FINE_GRID_MM,
 }));
 
+const MAX_ZOOM = 6;
+
 export function LayoutEditor() {
   const shellRef = useRef<HTMLDivElement>(null);
   const [stageSize, setStageSize] = useState({ width: 396, height: 370 });
@@ -45,6 +47,18 @@ export function LayoutEditor() {
   const optodeRadiusMm = project.projectionSettings.optodeRadiusMm ?? 3.6;
   const byId = useMemo(() => new Map(layout?.optodes.map((optode) => [optode.id, optode]) ?? []), [layout]);
 
+  const nearestMm = useMemo(() => {
+    const optodes = layout?.optodes ?? [];
+    return new Map(optodes.map(({ id, uvMm: [u, v] }) => {
+      let nearest = Infinity;
+      for (const other of optodes) {
+        if (id === other.id) continue;
+        nearest = Math.min(nearest, Math.hypot(u - other.uvMm[0], v - other.uvMm[1]));
+      }
+      return [id, nearest];
+    }));
+  }, [layout?.optodes]);
+
   useEffect(() => {
     const element = shellRef.current;
     if (!element) return undefined;
@@ -59,7 +73,7 @@ export function LayoutEditor() {
 
   useEffect(() => {
     setZoom(1);
-  }, [layout?.id, layout?.optodes.length, layout?.pairs.length]);
+  }, [layout?.id]);
 
   useEffect(() => {
     setLayoutNameDraft(layout?.name ?? '');
@@ -151,7 +165,7 @@ export function LayoutEditor() {
           <div className="zoom-controls">
             <button onClick={() => setZoom((value) => Math.max(0.6, value / 1.16))} title="Zoom out">−</button>
             <button className="zoom-value" onClick={() => setZoom(1)} title="Fit view">{Math.round(zoom * 100)}%</button>
-            <button onClick={() => setZoom((value) => Math.min(2, value * 1.16))} title="Zoom in">+</button>
+            <button onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value * 1.16))} title="Zoom in">+</button>
           </div>
           <button disabled={pastLayouts.length === 0} onClick={undoLayout} title="Undo">↶</button>
           <button disabled={futureLayouts.length === 0} onClick={redoLayout} title="Redo">↷</button>
@@ -185,7 +199,7 @@ export function LayoutEditor() {
       <div className="konva-shell" ref={shellRef}>
         <Stage width={width} height={height} onWheel={(event) => {
           event.evt.preventDefault();
-          setZoom((value) => Math.max(0.6, Math.min(2, value * (event.evt.deltaY > 0 ? 0.9 : 1.1))));
+          setZoom((value) => Math.max(0.6, Math.min(MAX_ZOOM, value * (event.evt.deltaY > 0 ? 0.9 : 1.1))));
         }} onMouseDown={(event) => {
           if (event.target === event.target.getStage()) addAtPointer(event.target.getStage()!);
         }}>
@@ -231,9 +245,16 @@ export function LayoutEditor() {
                 </Group>
               );
             })}
-            {layout.optodes.map((optode) => {
+            {[...layout.optodes].sort((a, b) =>
+              Number(a.id === selectedOptodeId) - Number(b.id === selectedOptodeId)
+            ).map((optode) => {
               const [x, y] = screenFromUv(optode.uvMm, width, height, scale);
               const selected = optode.id === selectedOptodeId;
+              const distance = (nearestMm.get(optode.id) ?? Infinity) * scale;
+              const radius = Math.min(12.5, Math.max(1, distance * 0.42));
+              const compact = radius * 2 < optode.label.length * 5.5 + 3;
+              const labelY = compact ? (y < 30 ? radius + 5 : -radius - 19) : -7;
+              const color = optode.type === 'source' ? '#df4b3f' : '#1879a8';
               return (
                 <Group
                   key={optode.id}
@@ -255,14 +276,19 @@ export function LayoutEditor() {
                     pointerUv(event.target.x(), event.target.y()),
                   )}
                 >
-                  {selected && <Circle radius={16} stroke="#111718" strokeWidth={1.5} />}
-                  <Circle radius={12.5} fill={optode.type === 'source' ? '#df4b3f' : '#1879a8'} stroke="#ffffff" strokeWidth={1.5} />
-                  <Text
-                    listening={false} text={optode.label}
-                    x={-12.5} y={-7} width={25} height={14}
-                    align="center" verticalAlign="middle"
-                    fill="#ffffff" fontStyle="bold" fontSize={9.5}
-                  />
+                  {selected && <Circle listening={false} radius={radius + 3.5} stroke="#111718" strokeWidth={1.5} />}
+                  <Circle radius={radius} fill={color} stroke="#ffffff" strokeWidth={Math.min(1.5, radius / 4)} />
+                  {compact && selected && (
+                    <Rect listening={false} x={-14} y={labelY} width={28} height={14} fill={color} />
+                  )}
+                  {(!compact || selected) && (
+                    <Text
+                      listening={false} text={optode.label}
+                      x={-14} y={labelY} width={28} height={14}
+                      align="center" verticalAlign="middle"
+                      fill="#ffffff" fontStyle="bold" fontSize={9.5}
+                    />
+                  )}
                 </Group>
               );
             })}

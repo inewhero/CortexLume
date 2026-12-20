@@ -7,20 +7,20 @@ import { useProjectStore } from '../store/projectStore';
 import { LayoutEditor, useEditorGrid } from './LayoutEditor';
 
 const canvas = vi.hoisted(() => ({
-  group: vi.fn(), stage: vi.fn(), shape: vi.fn(), layer: vi.fn(),
+  circle: vi.fn(), text: vi.fn(), group: vi.fn(), stage: vi.fn(), shape: vi.fn(), layer: vi.fn(),
 }));
 
 vi.mock('react-konva', () => {
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
-    Circle: Container,
+    Circle: canvas.circle.mockImplementation(Container),
     Group: canvas.group.mockImplementation(Container),
     Layer: canvas.layer.mockImplementation(Container),
     Line: Container,
     Rect: Container,
     Shape: canvas.shape.mockImplementation(Container),
     Stage: canvas.stage.mockImplementation(Container),
-    Text: Container,
+    Text: canvas.text.mockImplementation(Container),
   };
 });
 
@@ -112,6 +112,45 @@ describe('LayoutEditor', () => {
       const point = dragBoundFunc({ x, y });
       expect(vertices.some(([a, b]) => Math.hypot(a! - point.x, b! - point.y) < 1e-7)).toBe(true);
     }
+  });
+
+  it('keeps zoom while adding optodes and caps both zoom controls at 600%', () => {
+    render(<LayoutEditor />);
+    const zoomIn = screen.getByTitle('Zoom in');
+    fireEvent.click(zoomIn);
+    act(() => useProjectStore.getState().addOptode('source', [7, 3]));
+    expect(screen.getByTitle('Fit view')).toHaveTextContent('116%');
+    for (let i = 0; i < 12; i++) fireEvent.click(zoomIn);
+    expect(screen.getByTitle('Fit view')).toHaveTextContent('600%');
+    const wheel = canvas.stage.mock.lastCall![0].onWheel;
+    act(() => wheel({ evt: { preventDefault: vi.fn(), deltaY: -1 } }));
+    expect(screen.getByTitle('Fit view')).toHaveTextContent('600%');
+    fireEvent.click(screen.getByTitle('Fit view'));
+    expect(screen.getByTitle('Fit view')).toHaveTextContent('100%');
+  });
+
+  it('shrinks nearby markers and keeps the selected label visible', () => {
+    const state = useProjectStore.getState();
+    state.generateGrid(2, 1, 2);
+    const project = useProjectStore.getState();
+    const layout = project.project.layouts.find((item) => item.id === project.activeLayoutId)!;
+    const [first, second] = layout.optodes;
+    state.selectOptode(first!.id);
+    render(<LayoutEditor />);
+    const groups = canvas.group.mock.calls.filter(([props]) => props.draggable);
+    const distance = Math.abs(groups[0]![0].x - groups[1]![0].x);
+    const markers = canvas.circle.mock.calls.filter(([props]) => props.fill).slice(-2);
+    expect(markers).toHaveLength(2);
+    for (const [marker] of markers) {
+      expect(2 * marker.radius + marker.strokeWidth).toBeLessThan(distance);
+    }
+    const labels = canvas.text.mock.calls.map(([props]) => props.text);
+    expect(labels).toContain(first!.label);
+    expect(labels).not.toContain(second!.label);
+    canvas.text.mockClear();
+    act(() => state.moveOptode(second!.id, [30, 0]));
+    expect(canvas.circle.mock.lastCall![0].radius).toBe(12.5);
+    expect(canvas.text.mock.calls.map(([props]) => props.text)).toContain(second!.label);
   });
 
   it('shows the store conflict clearly inside the channel editor', () => {
