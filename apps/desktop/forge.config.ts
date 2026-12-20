@@ -51,6 +51,7 @@ const config: ForgeConfig = {
       build: [
         { entry: 'src/main/main.ts', config: 'vite.main.config.ts' },
         { entry: 'src/main/mcpBootstrap.ts', config: 'vite.main.config.ts' },
+        { entry: 'src/main/planningWorker.ts', config: 'vite.main.config.ts' },
         { entry: 'src/preload/preload.ts', config: 'vite.preload.config.ts' },
       ],
       renderer: [{ name: 'main_window', config: 'vite.renderer.config.ts' }],

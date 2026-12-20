@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   AnatomicalCoverageRequestSchema, CortexLumeProjectSchema, PlanningAnatomicalProfileSchema,
   type AgentPlanningRecord, type AnatomicalCoverageRequest, type CortexLumeProject,
-  type FunctionalTargetMap, type PlanningAnatomicalProfile, type ProjectionResult, type Vec3,
+  type FunctionalTargetMap, type PlanningAnatomicalProfile, type PlanningStage, type ProjectionResult, type Vec3,
 } from '@cortexlume/contracts';
 import {
   channelSensitivityProjection, DEFAULT_ADAPTIVE_KERNEL_SUPPORT_RADIUS_MM, deterministicUuid,
@@ -14,7 +14,6 @@ import {
 import { sha256Bytes } from '@cortexlume/project-io';
 
 export type PlanningScienceRequest = (pathname: string, payload?: unknown) => Promise<unknown>;
-export type PlanningStage = 'target' | 'search' | 'coverage' | 'projects';
 
 interface PlanningSettings {
   patches: PlannerPatchSpec[];
