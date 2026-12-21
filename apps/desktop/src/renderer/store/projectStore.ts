@@ -99,6 +99,13 @@ function distance(a: Vec2, b: Vec2): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
+// Closed Gabriel graph: a third optode inside or on the diameter circle
+// blocks a link. Test all optodes, including those of the same type.
+function adjacent(a: Vec2, b: Vec2, optodes: LayoutDefinition['optodes']) {
+  return !optodes.some(({ uvMm: p }) => p !== a && p !== b &&
+    (p[0] - a[0]) * (p[0] - b[0]) + (p[1] - a[1]) * (p[1] - b[1]) <= 1e-8);
+}
+
 function createStarterLayout(): LayoutDefinition {
   const timestamp = now();
   const optodes: LayoutDefinition['optodes'] = [];
@@ -293,7 +300,7 @@ interface ProjectStore {
   deleteSelectedOptode(): void;
   generateGrid(columns: number, rows: number, pitchMm: number): void;
   reverseOptodeTypes(): void;
-  generatePairs(minMm: number, maxMm: number): void;
+  generatePairs(...range: [] | [minMm: number, maxMm: number]): void;
   updatePairChannelNumber(pairId: string, channelNumber: number): void;
   undoLayout(): void;
   redoLayout(): void;
@@ -833,10 +840,10 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
         })),
       };
     }),
-    generatePairs: (minMm, maxMm) => {
+    generatePairs: (...range) => {
       const state = get();
       const layout = state.project.layouts.find((item) => item.id === state.activeLayoutId);
-      if (!layout || minMm <= 0 || maxMm < minMm) return;
+      if (!layout || (range.length && (!range.every(Number.isFinite) || range[0] <= 0 || range[1] < range[0]))) return;
       mutateActiveLayout((value) => {
         const generated: LayoutDefinition['pairs'] = [];
         const sources = value.optodes.filter((optode) => optode.type === 'source');
@@ -844,11 +851,15 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
         for (const source of sources) {
           for (const detector of detectors) {
             const valueMm = distance(source.uvMm, detector.uvMm);
-            if (valueMm >= minMm && valueMm <= maxMm && generated.length < 256) {
+            if (valueMm < 1e-8) continue;
+            const match = range.length
+              ? valueMm >= range[0] - 1e-8 && valueMm <= range[1] + 1e-8
+              : adjacent(source.uvMm, detector.uvMm, value.optodes);
+            if (match && generated.length < 256) {
               generated.push({
                 id: id(), sourceId: source.id, detectorId: detector.id,
                 channelNumber: 0,
-                nominalDistanceMm: valueMm, shortChannel: valueMm <= 15,
+                nominalDistanceMm: valueMm, shortChannel: valueMm <= 15 + 1e-8,
               });
             }
           }

@@ -14,8 +14,10 @@ import {
 import { useProjectStore } from '../store/projectStore';
 
 // Session preferences survive switching away from the manual editor.
-export const useEditorGrid = create<{ advanced: boolean; mode: GridMode; spacing: number }>(() => ({
-  advanced: false, mode: 'Square', spacing: FINE_GRID_MM,
+export const useEditorGrid = create<{
+  advanced: boolean; mode: GridMode; spacing: number; solver: 'adjacent' | 'range' | null;
+}>(() => ({
+  advanced: false, mode: 'Square', spacing: FINE_GRID_MM, solver: null,
 }));
 
 const MAX_ZOOM = 6;
@@ -28,7 +30,8 @@ export function LayoutEditor() {
   const [gridColumns, setGridColumns] = useState(5);
   const [gridRows, setGridRows] = useState(3);
   const [gridPitch, setGridPitch] = useState(30);
-  const { advanced, mode, spacing } = useEditorGrid();
+  const { advanced, mode, spacing, solver } = useEditorGrid();
+  const byDistance = solver ? solver === 'range' : mode === 'Square';
   const [spacingDraft, setSpacingDraft] = useState(String(spacing));
   const [zoom, setZoom] = useState(1);
   const [editingPairId, setEditingPairId] = useState<string | null>(null);
@@ -216,10 +219,11 @@ export function LayoutEditor() {
               if (!source || !detector) return null;
               const a = screenFromUv(source.uvMm, width, height, scale);
               const b = screenFromUv(detector.uvMm, width, height, scale);
+              const showNumber = Math.hypot(a[0] - b[0], a[1] - b[1]) >= 44;
               return (
                 <Group key={pair.id}>
                   <Line listening={false} points={[...a, ...b]} stroke={pair.shortChannel ? '#c85c33' : '#78828a'} strokeWidth={1.4} opacity={0.92} />
-                  <Rect
+                  {showNumber && <Rect
                     x={(a[0] + b[0]) / 2 - 10} y={(a[1] + b[1]) / 2 - 7}
                     width={20} height={14} fill="#eef0ed" stroke="#7c858a" strokeWidth={0.7}
                     onMouseDown={(event) => {
@@ -227,8 +231,8 @@ export function LayoutEditor() {
                       setEditingPairId(pair.id);
                       setEditingChannel(String(pair.channelNumber ?? ''));
                     }}
-                  />
-                  <Text
+                  />}
+                  {showNumber && <Text
                     x={(a[0] + b[0]) / 2 - 10}
                     y={(a[1] + b[1]) / 2 - 7}
                     width={20} height={14} align="center" verticalAlign="middle"
@@ -241,7 +245,7 @@ export function LayoutEditor() {
                       setEditingPairId(pair.id);
                       setEditingChannel(String(pair.channelNumber ?? ''));
                     }}
-                  />
+                  />}
                 </Group>
               );
             })}
@@ -323,7 +327,7 @@ export function LayoutEditor() {
           <div className="collapsible-control-body">
             <div className="parameter-grid two">
               <label><span>SNAP GRID</span>
-                <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode })}>
+                <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode, solver: null })}>
                   {GRID_MODES.map((name) => <option key={name}>{name}</option>)}
                 </select>
               </label>
@@ -375,14 +379,23 @@ export function LayoutEditor() {
           <span>CHANNEL SOLVER</span><code>{channelSolverExpanded ? '−' : '+'}</code>
         </button>
         <div className="collapsible-control-body">
-          <div className="parameter-grid two">
+          <div className="segmented full-width" role="group" aria-label="Channel pairing">
+            <button className={!byDistance ? 'active' : ''} aria-pressed={!byDistance}
+              onClick={() => useEditorGrid.setState({ solver: 'adjacent' })}>Adjacent S/D</button>
+            <button className={byDistance ? 'active' : ''} aria-pressed={byDistance}
+              onClick={() => useEditorGrid.setState({ solver: 'range' })}>Distance (mm)</button>
+          </div>
+          {byDistance && <div className="parameter-grid two solver-range">
             <label><span>MIN</span><input type="number" min={1} max={100} value={minDistance} onChange={(event) => setMinDistance(Number(event.target.value))} /></label>
             <label><span>MAX</span><input type="number" min={1} max={100} value={maxDistance} onChange={(event) => setMaxDistance(Number(event.target.value))} /></label>
-          </div>
+          </div>}
           <div className="button-row">
+            {byDistance && <>
             <button onClick={() => { setMinDistance(25); setMaxDistance(40); }}>25–40</button>
             <button onClick={() => { setMinDistance(5); setMaxDistance(15); }}>05–15</button>
-            <button className="primary" onClick={() => generatePairs(minDistance, maxDistance)}>GENERATE CH</button>
+            </>}
+            <button className="primary" disabled={byDistance && (minDistance <= 0 || maxDistance < minDistance)}
+              onClick={() => byDistance ? generatePairs(minDistance, maxDistance) : generatePairs()}>GENERATE CH</button>
           </div>
         </div>
       </section>

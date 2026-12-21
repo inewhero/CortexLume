@@ -67,6 +67,46 @@ describe('LayoutEditor', () => {
     expect(screen.getByLabelText('SPACING MM')).toHaveValue(6.5);
   });
 
+  it('pairs the triangular ring locally, while preserving explicit distance bands and square defaults', () => {
+    const state = useProjectStore.getState();
+    state.generateGrid(1, 1, 10);
+    const h = Math.sqrt(3) * 5;
+    for (const sign of [-1, 1]) {
+      state.addOptode('source', [0, sign * 2 * h]);
+      state.addOptode('source', [15, sign * h]);
+      state.addOptode('source', [-15, sign * h]);
+      state.addOptode('detector', [10 * sign, 0]);
+      state.addOptode('detector', [5, sign * h]);
+      state.addOptode('detector', [-5, sign * h]);
+    }
+    const pairs = () => useProjectStore.getState().project.layouts.find(l => l.id === state.activeLayoutId)!.pairs;
+    render(<LayoutEditor />);
+    fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
+    const grid = screen.getByLabelText('SNAP GRID');
+    const generate = screen.getByRole('button', { name: 'GENERATE CH' });
+    expect(screen.getByLabelText('MIN')).toHaveValue(25);
+    fireEvent.change(grid, { target: { value: 'Triangular' } });
+    expect(screen.getByText('Adjacent S/D')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(generate);
+    expect(pairs()).toHaveLength(18);
+    for (const pair of pairs()) {
+      expect(pair.nominalDistanceMm).toBeCloseTo(10);
+      expect(pair.shortChannel).toBe(true);
+    }
+    expect(new Set(pairs().map(pair => pair.sourceId)).size).toBe(7);
+    fireEvent.click(screen.getByText('Distance (mm)'));
+    fireEvent.click(generate);
+    expect(pairs()).toHaveLength(12);
+    expect(pairs()[0]!.nominalDistanceMm).toBeCloseTo(Math.sqrt(700));
+    fireEvent.click(screen.getByText('05–15'));
+    fireEvent.click(generate);
+    expect(pairs()).toHaveLength(18);
+    for (const mode of ['Hexagonal', 'Free', 'Pentagonal', 'Square']) {
+      fireEvent.change(grid, { target: { value: mode } });
+      expect(screen.getByText('Adjacent S/D')).toHaveAttribute('aria-pressed', String(mode !== 'Square'));
+    }
+  });
+
   it('places and drags freely, then resumes square snapping', () => {
     render(<LayoutEditor />);
     fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));

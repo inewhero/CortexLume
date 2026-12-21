@@ -4,6 +4,33 @@ import { BUILTIN_PATCH_LAYOUTS, BUILTIN_PATCH_PRESETS } from '@cortexlume/core';
 import { getMissingBidsFields } from '../lib/bidsValidation';
 import { patchLibraryEntryKey, useProjectStore } from './projectStore';
 
+describe('channel geometry', () => {
+  it('keeps both edge lengths of an irregular ring and rejects diagonals through other optodes', () => {
+    useProjectStore.getState().newProject();
+    const state = useProjectStore.getState();
+    state.generateGrid(1, 1, 10);
+    state.addOptode('detector', [8, 0]);
+    state.addOptode('source', [8, 13]);
+    state.addOptode('detector', [0, 13]);
+    state.addOptode('source', [16, 0]);
+    state.generatePairs();
+    const pairs = useProjectStore.getState().project.layouts.find(item => item.id === state.activeLayoutId)!.pairs;
+    expect(pairs.map(item => item.nominalDistanceMm).sort((a, b) => a - b)).toEqual([8, 8, 8, 13, 13]);
+  });
+
+  it('includes exact distance boundaries despite floating point roundoff on a triangular grid', () => {
+    useProjectStore.getState().newProject();
+    const state = useProjectStore.getState();
+    state.generateGrid(1, 1, 10);
+    state.addOptode('detector', [7.5, 7.5 * Math.sqrt(3) + 1e-13]);
+    state.addOptode('detector', [0, 0]);
+    state.generatePairs(15, 15);
+    const pairs = useProjectStore.getState().project.layouts.find(item => item.id === state.activeLayoutId)!.pairs;
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0]!.shortChannel).toBe(true);
+  });
+});
+
 describe('default optode matrix', () => {
   it('tracks persisted dirty state from project content without revision bookkeeping', () => {
     useProjectStore.getState().newProject();
