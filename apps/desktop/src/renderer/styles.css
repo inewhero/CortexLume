@@ -154,6 +154,7 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .control-block-title button { min-height: var(--control-height-compact); padding: 2px 7px; border-color: #939b99; background: transparent; font-size: var(--text-meta); }
 .parameter-grid { display: grid; gap: 6px; }
 .parameter-grid.two { grid-template-columns: repeat(2, 1fr); }
+.solver-range { margin-top: 7px; }
 .parameter-grid.three { grid-template-columns: repeat(3, 1fr); }
 .parameter-grid label, .project-name-field, .parameter-field { min-width: 0; display: grid; gap: 4px; }
 .parameter-grid label > span, .project-name-field > span, .parameter-field > span { color: var(--muted); font-size: var(--text-meta); font-weight: 700; letter-spacing: .08em; }
@@ -300,7 +301,8 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .segmented button:last-child { border-right: 0; }
 .segmented button.active { color: #fff; background: #293235; }
 .segmented.full-width button { flex: 1; }
-.design-mode { margin-bottom: 10px; }
+.design-mode { margin-left: auto; }
+.design-mode button { min-height: var(--control-height-compact); min-width: 60px; }
 .plan-import { width: 100%; margin: 6px 0; }
 .viewport-controls .segmented { border-color: #536064; background: #222a2dcc; }
 .viewport-controls .segmented button { color: #abb4b6; border-color: #536064; }

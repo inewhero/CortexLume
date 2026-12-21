@@ -26,8 +26,9 @@ function WorkspaceLoadingFallback({ label }: { label: string }) {
   return <div className="workspace-loading" role="status">LOADING {label}…</div>;
 }
 
-function PanelFrame({ title, side, collapsed = false, children }: {
+function PanelFrame({ title, side, collapsed = false, actions, children }: {
   title: string;
+  actions?: ReactNode;
   side?: 'left' | 'right';
   collapsed?: boolean;
   children: ReactNode;
@@ -39,6 +40,7 @@ function PanelFrame({ title, side, collapsed = false, children }: {
     >
       <header className="panel-chrome">
         <strong className="panel-title">{title}</strong>
+        {actions}
       </header>
       <div className="panel-body">{children}</div>
     </section>
@@ -121,14 +123,15 @@ export function App() {
         })}
       />
       <main className="workspace" style={{ gridTemplateColumns: columns }}>
-        <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible}>
-          <div className="scroll-panel">
-            <div className="segmented full-width design-mode" role="group" aria-label="Design mode">
+        <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible} actions={
+            <div className="segmented design-mode" role="group" aria-label="Design mode">
               <button className={!plan.auto ? 'active' : ''} aria-pressed={!plan.auto}
                 onClick={() => { if (plan.auto) { setImporting(false); plan.leave(); } }}>Manual</button>
               <button className={plan.auto ? 'active' : ''} aria-pressed={plan.auto} disabled={busy}
                 onClick={() => { if (!plan.auto) plan.enter(); }}>Auto</button>
             </div>
+        }>
+          <div className="scroll-panel">
             {plan.auto ? <>
               <AutoDesignPanel functionalTargetName={plan.target?.target.label ?? null}
                 regions={plan.regions} onRegionChange={plan.region}
