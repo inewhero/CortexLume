@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { AutomaticPlanningRequestSchema, type PlanningStage } from '@cortexlume/contracts';
+import { BUILTIN_PATCH_PRESETS } from '@cortexlume/core';
 import { createProjectArchive, readProjectArchiveDetailed } from '@cortexlume/project-io';
 import type { ScienceClient } from '@cortexlume/science-client';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
@@ -80,6 +81,25 @@ it('returns three ranked, archive-ready previews with shared provenance and indi
     expect(planning!.guidance!.requestedPatchCount).toBe(1);
     expect(planning!.targetAnatomy).toEqual(profile);
     expect(project.verifiedResults.length).toBeGreaterThan(0);
+  }
+}, 60_000);
+
+it('plans the exact edited optodes and channel numbering instead of regenerating a matrix', async () => {
+  const layout = structuredClone(BUILTIN_PATCH_PRESETS.find(p => p.id === 'grid-3x5-30mm')!.layout);
+  layout.optodes[0]!.uvMm[0] += 1.2;
+  layout.pairs[0]!.channelNumber = 42;
+  for (const pair of layout.pairs) {
+    const a = layout.optodes.find(o => o.id === pair.sourceId)!.uvMm;
+    const b = layout.optodes.find(o => o.id === pair.detectorId)!.uvMm;
+    pair.nominalDistanceMm = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  }
+  const result = await run(AutomaticPlanningRequestSchema.parse({ target, patches: [{ layout }] }), {
+    ...options, scienceRequest: async () => profile, signal: new AbortController().signal,
+  });
+  expect(result.projects).toHaveLength(3);
+  for (const project of result.projects) {
+    expect(project.layouts[0]!.optodes).toEqual(layout.optodes);
+    expect(project.layouts[0]!.pairs).toEqual(layout.pairs);
   }
 }, 60_000);
 

@@ -22,6 +22,7 @@ const NOMINAL_COVERAGE_TIE_TOLERANCE = 0.005;
 const MAX_SCALP_CORTEX_GAP_MM = 40;
 
 export interface PlannerPatchSpec extends GridPatchSpec {
+  layout?: LayoutDefinition;
   presetId?: BuiltinPatchPresetId;
   shortChannelCount?: number;
 }
@@ -42,6 +43,15 @@ const LAYOUT_VALIDATION_TIMESTAMP = '2000-01-01T00:00:00.000Z';
 
 function buildPlannerLayouts(patches: readonly PlannerPatchSpec[], namespace: string): LayoutDefinition[] {
   return patches.map((spec, patchIndex) => {
+    if (spec.layout) {
+      const { optodes, pairs } = spec.layout;
+      const types = new Map(optodes.map(o => [o.id, o.type]));
+      if (!pairs.length || types.size !== optodes.length || pairs.some(pair =>
+        types.get(pair.sourceId) !== 'source' || types.get(pair.detectorId) !== 'detector')) {
+        throw new Error('The layout needs valid source–detector channels.');
+      }
+      return spec.layout;
+    }
     const patchNamespace = `${namespace}:patch:${patchIndex}`;
     const name = spec.name ?? `Agent patch ${patchIndex + 1}`;
     return spec.presetId

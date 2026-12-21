@@ -1136,6 +1136,7 @@ export const AutomaticPlanningRequestSchema = z.object({
     z.object({ kind: z.literal('harvard-oxford-region'), label: z.string().trim().min(1).max(256) }).strict(),
   ]),
   patches: z.array(z.union([
+    z.object({ layout: LayoutDefinitionSchema }).strict(),
     z.object({
       presetId: z.enum(['1s4d-cross-30mm', 'grid-2x2-30mm', 'grid-3x3-30mm', 'grid-3x5-30mm', 'grid-4x4-30mm']),
       name: z.string().min(1).max(80).optional(),

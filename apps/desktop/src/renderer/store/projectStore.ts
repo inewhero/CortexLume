@@ -66,7 +66,7 @@ export function patchLibraryEntryKey(entry: PatchLibraryEntry): string {
   return `${entry.source}:${entry.group ?? 'ungrouped'}:${entry.presetId}:v${entry.version}`;
 }
 
-function resolveLibraryEntry(entries: PatchLibraryEntry[], keyOrProjectLayoutId: string): PatchLibraryEntry | undefined {
+export function resolveLibraryEntry(entries: PatchLibraryEntry[], keyOrProjectLayoutId: string): PatchLibraryEntry | undefined {
   return entries.find((entry) => patchLibraryEntryKey(entry) === keyOrProjectLayoutId)
     ?? entries.find((entry) => entry.source === 'project' && entry.layout.id === keyOrProjectLayoutId);
 }
@@ -307,7 +307,7 @@ interface ProjectStore {
   saveLayoutToLibrary(): void;
   removeLibraryEntry(entryKey: string): void;
   copyLayoutToEditor(entryKey: string): string | null;
-  placeLayout(entryKeyOrProjectLayoutId: string, anchorRasMm?: Vec3): string | null;
+  placeLayout(source: string | LayoutDefinition, anchorRasMm?: Vec3, rotationRad?: number): string | null;
   selectInstance(instanceId: string | null, optodeId?: string | null): void;
   selectChannel(instanceId: string, pairId: string): void;
   setInstanceEditMode(mode: InstanceEditMode): void;
@@ -985,10 +985,12 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       }));
       return copy.id;
     },
-    placeLayout: (entryKeyOrProjectLayoutId, anchorRasMm = [-55, -8, 70]) => {
+    placeLayout: (input, anchorRasMm = [-55, -8, 70], rotationRad = 0) => {
       const state = get();
-      const entry = resolveLibraryEntry(state.library, entryKeyOrProjectLayoutId);
-      const source = entry?.layout ?? state.project.layouts.find((layout) => layout.id === entryKeyOrProjectLayoutId);
+      const entry = typeof input === 'string' ? resolveLibraryEntry(state.library, input) : undefined;
+      const source = typeof input === 'string'
+        ? entry?.layout ?? state.project.layouts.find((layout) => layout.id === input)
+        : input;
       if (!source) return null;
       const instanceId = id();
       const timestamp = now();
@@ -1001,7 +1003,7 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
         id: instanceId,
         definitionId: instanceLayout.id,
         anchorRasMm,
-        rotationRad: 0,
+        rotationRad,
         mappingRotationRad: 0,
         visible: true,
         locked: true,
