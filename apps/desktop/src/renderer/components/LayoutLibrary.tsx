@@ -1,8 +1,10 @@
+import { placeIn3D, usePlacement } from '../store/targetPlacement';
 import { getBuiltinPatchPreset } from '@cortexlume/core';
 import { patchLibraryEntryKey, useProjectStore } from '../store/projectStore';
 
 export function LayoutLibrary() {
-  const { library, saveLayoutToLibrary, removeLibraryEntry, copyLayoutToEditor, placeLayout } = useProjectStore();
+  const placing = usePlacement(state => !!state.job);
+  const { library, removeLibraryEntry, copyLayoutToEditor } = useProjectStore();
   const renderEntry = (entry: (typeof library)[number]) => {
     const layout = entry.layout;
     const entryKey = patchLibraryEntryKey(entry);
@@ -35,7 +37,7 @@ export function LayoutLibrary() {
         </div>
         <div className="library-card-actions">
           <button onClick={() => copyLayoutToEditor(entryKey)}>EDIT</button>
-          <button onClick={() => placeLayout(entryKey)}>LOAD TO 3D</button>
+          <button disabled={placing} onClick={() => void placeIn3D(entryKey)}>LOAD TO 3D</button>
           <button
             className="library-remove-button"
             aria-label={`Remove ${layout.name} from library`}
@@ -47,17 +49,11 @@ export function LayoutLibrary() {
     );
   };
   return (
-    <section className="control-block library-panel">
-      <div className="control-block-title">
-        <span>PATCH LIBRARY</span>
-        <button onClick={saveLayoutToLibrary}>STORE CURRENT</button>
-      </div>
-      <p className="library-note">
-        Built-in templates use nominal 30 mm spacing. Edit creates a project copy.
-      </p>
+    <details className="control-block library-panel">
+      <summary className="control-block-title"><span>PATCH LIBRARY</span><code>{library.length}</code></summary>
       <div className="library-list">
         {library.map(renderEntry)}
       </div>
-    </section>
+    </details>
   );
 }

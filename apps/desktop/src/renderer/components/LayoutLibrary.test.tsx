@@ -13,10 +13,10 @@ describe('LayoutLibrary built-in overlay', () => {
   it('shows only the five editable rule presets with consistent actions', () => {
     render(<LayoutLibrary />);
 
+    fireEvent.click(screen.getByText('PATCH LIBRARY'));
     expect(screen.getAllByText('BUILT-IN')).toHaveLength(5);
     expect(screen.queryByText(/10[–-](?:5|10|20)/)).not.toBeInTheDocument();
     expect(screen.getByText(/3 rows × 5 columns/)).toBeInTheDocument();
-    expect(screen.getByText(/Built-in templates use nominal 30 mm spacing/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'EDIT' })).toHaveLength(6);
     expect(screen.getAllByRole('button', { name: 'LOAD TO 3D' })).toHaveLength(6);
     expect(screen.getAllByRole('button', { name: /Remove .* from library/ })).toHaveLength(6);

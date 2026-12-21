@@ -149,16 +149,18 @@ describe('LayoutEditor', () => {
     expect(Number.parseFloat(input.style.top)).toBeCloseTo(label.props.y - 4);
   });
 
-  it('pans in add mode without creating a point and places at the shifted origin on click', () => {
+  it('pans without opening actions and inserts at the clicked grid point', () => {
     render(<LayoutEditor />);
-    fireEvent.click(screen.getByRole('button', { name: '+ DETECTOR' }));
+    expect(screen.queryByRole('group', { name: 'Optode actions' })).toBeNull();
     const before = useProjectStore.getState();
     backgroundGesture(20, 25, -62, 38);
     expect(useProjectStore.getState()).toBe(before);
-    backgroundGesture(198 - 62, 185 + 38, 1, 1);
+    expect(screen.queryByRole('group', { name: 'Optode actions' })).toBeNull();
+    backgroundGesture(198 - 62 + 20, 185 + 38, 1, 1);
+    fireEvent.click(screen.getByRole('button', { name: 'Detector' }));
     const optodes = useProjectStore.getState().project.layouts[0]!.optodes;
     expect(optodes).toHaveLength(before.project.layouts[0]!.optodes.length + 1);
-    expect(optodes.at(-1)!.uvMm).toEqual([0, 0]);
+    expect(optodes.at(-1)!.uvMm).toEqual([10, 0]);
   });
 
   it('places and drags freely, then resumes square snapping', () => {
@@ -166,9 +168,8 @@ describe('LayoutEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
     const grid = screen.getByLabelText('SNAP GRID');
     fireEvent.change(grid, { target: { value: 'Free' } });
-    fireEvent.click(screen.getByRole('button', { name: '+ SOURCE' }));
-    expect(canvas.layer.mock.lastCall![0].listening).toBe(false);
     backgroundGesture(201.5, 189.25);
+    fireEvent.click(screen.getByRole('button', { name: 'Source' }));
     const position = () => {
       const state = useProjectStore.getState();
       const layout = state.project.layouts.find((item) => item.id === state.activeLayoutId)!;

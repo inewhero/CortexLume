@@ -1,12 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BidsSettings } from './components/BidsSettings';
-import { AnatomyLayers, Inspector } from './components/Inspector';
+import { Inspector } from './components/Inspector';
 import { LayoutLibrary } from './components/LayoutLibrary';
-import { QuickTarget, QuickTargetController } from './components/QuickTarget';
-import { TargetMapImportDialog } from './components/TargetMapImportDialog';
-import { AutoDesignPanel, AutoDesignResults } from './components/AutoDesign';
-import { usePlanningWorkspace } from './store/usePlanningWorkspace';
-import { ViewportStore } from './store/viewportStore';
+import { TargetPicker } from './components/TargetPicker';
+import { usePlacement } from './store/targetPlacement';
 import { TopBar } from './components/TopBar';
 import type { UpdateCheckResult } from '../shared/startup';
 import { useProjectStore } from './store/projectStore';
@@ -26,9 +23,8 @@ function WorkspaceLoadingFallback({ label }: { label: string }) {
   return <div className="workspace-loading" role="status">LOADING {label}…</div>;
 }
 
-function PanelFrame({ title, side, collapsed = false, actions, children }: {
+function PanelFrame({ title, side, collapsed = false, children }: {
   title: string;
-  actions?: ReactNode;
   side?: 'left' | 'right';
   collapsed?: boolean;
   children: ReactNode;
@@ -40,7 +36,6 @@ function PanelFrame({ title, side, collapsed = false, actions, children }: {
     >
       <header className="panel-chrome">
         <strong className="panel-title">{title}</strong>
-        {actions}
       </header>
       <div className="panel-body">{children}</div>
     </section>
@@ -48,11 +43,10 @@ function PanelFrame({ title, side, collapsed = false, actions, children }: {
 }
 
 export function App() {
-  const plan = usePlanningWorkspace();
-  const [importing, setImporting] = useState(false);
-  const settings = useProjectStore(state => state.project.projectionSettings);
+  const placing = usePlacement(state => !!state.job);
+  const manualTarget = useProjectStore(state => state.functionalTarget);
+  const setManualTarget = useProjectStore(state => state.setFunctionalTarget);
   const busy = useProjectStore(state => state.projectOperation !== null);
-  const quick = plan.target?.provenance.sourceKind === 'neurosynth-quick' ? plan.target : null;
   const loadProject = useProjectStore((state) => state.loadProject);
   const setProjectPath = useProjectStore((state) => state.setProjectPath);
   const setToast = useProjectStore((state) => state.setToast);
@@ -123,56 +117,21 @@ export function App() {
         })}
       />
       <main className="workspace" style={{ gridTemplateColumns: columns }}>
-        <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible} actions={
-            <div className="segmented design-mode" role="group" aria-label="Design mode">
-              <button className={!plan.auto ? 'active' : ''} aria-pressed={!plan.auto}
-                onClick={() => { if (plan.auto) { setImporting(false); plan.leave(); } }}>Manual</button>
-              <button className={plan.auto ? 'active' : ''} aria-pressed={plan.auto} disabled={busy}
-                onClick={() => { if (!plan.auto) plan.enter(); }}>Auto</button>
-            </div>
-        }>
+        <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible}>
           <div className="scroll-panel">
-            {plan.auto ? <>
-              <AutoDesignPanel functionalTargetName={plan.target?.target.label ?? null}
-                regions={plan.regions} onRegionChange={plan.region}
-                initialSettings={{ optodeRadiusMm: settings.optodeRadiusMm ?? 3.6, transmissionDepthMm: settings.defaultDepthMm ?? 25 }}
-                running={plan.running} progress={plan.progress} onGenerate={(config) => {
-                  setRightVisible(true);
-                  void plan.generate(config);
-                }} onCancel={plan.reset} onChange={plan.reset}
-                targetPicker={<>
-                  <QuickTarget compact selectedTarget={quick?.target ?? null} statistic={quick?.provenance.statistic}
-                    onSelect={plan.quickTarget}
-                    onClear={() => plan.functional(null)} />
-                  <button className="plan-import" onClick={() => setImporting(true)}>Import NIfTI</button>
-                </>} />
-              {importing && <TargetMapImportDialog importMap={space => window.cortexlume.input.targetNifti(space)}
-                onApply={plan.functional} onClose={() => setImporting(false)} onToast={plan.preview.getState().setToast} />}
-              {plan.error && <div role="alert" className="control-block">{plan.error}</div>}
-            </> : <>
-              {plan.undo && <button className="plan-import" onClick={plan.undo}>Undo Auto Design</button>}
-              <QuickTargetController />
-              <Suspense fallback={<WorkspaceLoadingFallback label="2D EDITOR" />}><LayoutEditor /></Suspense>
-              <BidsSettings />
-              <LayoutLibrary />
-            </>}
+            <TargetPicker target={manualTarget} onChange={setManualTarget} disabled={busy || placing} onToast={setToast} />
+            <Suspense fallback={<WorkspaceLoadingFallback label="2D EDITOR" />}><LayoutEditor /></Suspense>
+            <LayoutLibrary />
+            <BidsSettings />
           </div>
         </PanelFrame>
         <PanelFrame title="3D Align">
-          <ViewportStore.Provider value={plan.auto ? plan.preview : useProjectStore}>
-            <Suspense fallback={<WorkspaceLoadingFallback label="3D VIEW" />}><HeadViewport preview={plan.auto} /></Suspense>
-          </ViewportStore.Provider>
+          <Suspense fallback={<WorkspaceLoadingFallback label="3D VIEW" />}><HeadViewport /></Suspense>
           <button className="boundary-toggle boundary-left" onClick={() => setLeftVisible((value) => !value)} title={leftVisible ? 'Collapse Optode Design' : 'Open Optode Design'}>{leftVisible ? '‹' : '›'}</button>
           <button className="boundary-toggle boundary-right" onClick={() => setRightVisible((value) => !value)} title={rightVisible ? 'Collapse Info Panel' : 'Open Info Panel'}>{rightVisible ? '›' : '‹'}</button>
         </PanelFrame>
         <PanelFrame title="Info Panel" side="right" collapsed={!rightVisible}>
-          <div className="scroll-panel">
-            {plan.auto ? <>
-              {plan.result && <AutoDesignResults result={plan.result} selectedId={plan.selectedId}
-                onSelect={plan.select} onApply={plan.apply} canReplace={plan.canReplace} onCancel={plan.leave} />}
-              <AnatomyLayers store={plan.preview} />
-            </> : <Inspector />}
-          </div>
+          <div className="scroll-panel"><Inspector /></div>
         </PanelFrame>
       </main>
     </div>

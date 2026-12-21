@@ -17,7 +17,6 @@ import { useProjectStore, type AnatomyAppearance, type AnatomyVisibility } from 
 import type { DigitizerImport, ProjectOperationOptions, Vec3 } from '@cortexlume/contracts';
 import { DigitizerDialog, type MappingScope } from './DigitizerDialog';
 import { FIVE_POINT_LABELS, type FivePointLabel } from '../lib/digitizer';
-import { TargetMapImportDialog } from './TargetMapImportDialog';
 import { WorkflowExportActions } from './WorkflowExportActions';
 
 const ANATOMY_LAYERS: Array<{ key: keyof AnatomyVisibility; label: string; code: string }> = [
@@ -43,7 +42,7 @@ function ProbabilityList({ values }: { values: Array<{ label: string; probabilit
 export function Inspector() {
   const [corticalRegions, setCorticalRegions] = useState<Array<{ label: string; probability: number }>>([]);
   const [digitizerDialog, setDigitizerDialog] = useState<{ kind: 'import'; data: DigitizerImport } | { kind: 'manual' } | null>(null);
-  const [targetMapDialog, setTargetMapDialog] = useState(false);
+  const [fileAction, setFileAction] = useState<'import' | 'export' | null>(null);
   const [fivePointTargets, setFivePointTargets] = useState<Record<FivePointLabel, Vec3> | null>(null);
   const {
     project, projectPath,
@@ -53,7 +52,6 @@ export function Inspector() {
     setProjectionMode, resetInstanceOverride,
     setBidsSettingsExpanded, setDefaultDepth, setPairDepthOverride,
     confirmDigitizerMapping, confirmFivePointCalibration, setDigitizerPreview,
-    setFunctionalTarget,
     anatomicalCoverage, anatomicalCoverageEnabled, anatomicalCoverageMode,
     selectedCoverageRegionIndex, anatomicalCoverageError,
     setAnatomicalCoverageEnabled, setAnatomicalCoverageMode, setSelectedCoverageRegion,
@@ -309,7 +307,6 @@ export function Inspector() {
   return (
     <div className="inspector-content">
       <section className="control-block project-control">
-        <div className="control-block-title"><span>WORKFLOW</span></div>
         <label className="project-name-field">
           <span>PROJECT NAME</span>
           <input
@@ -339,7 +336,7 @@ export function Inspector() {
             UNSAVED PROJECT
           </code>
         )}
-        <div className="workflow-row"><span>PROJECT</span><div className="project-actions">
+        <div className="file-actions">
           <button onClick={() => void confirmProjectTransition().then((confirmed) => {
             if (!confirmed) return;
             newProject(); setToast('New project created.');
@@ -348,20 +345,21 @@ export function Inspector() {
           })}>NEW</button>
           <button onClick={openProject}>OPEN</button>
           <button className="primary" onClick={saveProject}>SAVE</button>
-        </div></div>
-        <div className="workflow-row"><span>IMPORT</span><div className="project-actions">
+          <button aria-expanded={fileAction === 'import'} onClick={() => setFileAction(fileAction === 'import' ? null : 'import')}>IMPORT</button>
+          <button aria-expanded={fileAction === 'export'} onClick={() => setFileAction(fileAction === 'export' ? null : 'export')}>EXPORT</button>
+        </div>
+        {fileAction === 'import' && <div className="project-actions two">
           <button onClick={importDigitizer}>DIGITIZER</button>
           <button onClick={openFivePointEntry}>5-POINT</button>
-          <button onClick={() => setTargetMapDialog(true)}>NIFTI MAP</button>
-        </div></div>
-        <div className="workflow-row"><span>EXPORT</span><WorkflowExportActions
+        </div>}
+        {fileAction === 'export' && <WorkflowExportActions
           disabled={!surfaceVerified || projectOperation != null}
           disabledReason={!surfaceVerified ? surfaceStatus.issue ?? 'Verified HeadModel surfaces are required' : null}
           onCsv={exportCsv}
           onBids={exportBids}
           onBrainNet={exportBrainNet}
           onAtlasViewer={exportAtlasViewer}
-        /></div>
+        />}
         {surfaceStatus.state !== 'verified' && (
           <div className={`surface-export-status is-${surfaceStatus.state}`} title={surfaceStatus.issue ?? undefined}>
             {surfaceStatus.state === 'loading'
@@ -382,17 +380,9 @@ export function Inspector() {
         }}
       />}
 
-      {targetMapDialog && <TargetMapImportDialog
-        importMap={(declaredSpace) => window.cortexlume.input.targetNifti(declaredSpace)}
-        onApply={(map) => {
-          setFunctionalTarget(map);
-          setToast(`Functional target ${map.target.label} is active in 3D Align.`);
-        }}
-        onClose={() => setTargetMapDialog(false)}
-        onToast={setToast}
-      />}
-
       <AnatomyLayers store={useProjectStore} />
+
+      {project.instances.length > 0 && <>
 
       <section className="control-block">
         <div className="control-block-title"><span>PROJECTION</span></div>
@@ -478,9 +468,9 @@ export function Inspector() {
         {anatomicalCoverageError && <p className="coverage-control-error">{anatomicalCoverageError}</p>}
       </section>
 
-      <section className="control-block selection-block">
+      </>}
+      {instance && <section className="control-block selection-block">
         <div className="control-block-title"><span>SELECTION</span></div>
-        {!instance && <div className="empty-state">LOAD OR DRAG A PATCH INTO THE 3D PANEL</div>}
         {instance && !optode && !pair && (
           <dl>
             <dt>INSTANCE</dt><dd>{layout?.name ?? '—'}</dd>
@@ -516,11 +506,11 @@ export function Inspector() {
             </dl>
           </>
         )}
-      </section>
+      </section>}
 
-      {layout && (
+      {layout && (optode || pair) && (
         <section className="control-block pair-list-panel">
-          <div className="control-block-title"><span>CONNECTED CHANNELS</span><code>{layout.pairs.length}</code></div>
+          <div className="control-block-title"><span>CONNECTED CHANNELS</span></div>
           <div className="pair-list">
             {layout.pairs
               .filter((item) => selectedHeadPairId

@@ -11,6 +11,7 @@ import {
   screenFromUv,
   uvFromScreen,
 } from '../lib/editorGrid';
+import { placeIn3D, usePlacement } from '../store/targetPlacement';
 import { useProjectStore } from '../store/projectStore';
 
 // Session preferences survive switching away from the manual editor.
@@ -23,6 +24,7 @@ export const useEditorGrid = create<{
 const MAX_ZOOM = 6;
 
 export function LayoutEditor() {
+  const placing = usePlacement(state => !!state.job);
   const shellRef = useRef<HTMLDivElement>(null);
   const [stageSize, setStageSize] = useState({ width: 396, height: 370 });
   const [minDistance, setMinDistance] = useState(25);
@@ -33,6 +35,7 @@ export function LayoutEditor() {
   const { advanced, mode, spacing, solver } = useEditorGrid();
   const byDistance = solver ? solver === 'range' : mode === 'Square';
   const [spacingDraft, setSpacingDraft] = useState(String(spacing));
+  const [menu, setMenu] = useState<{ point: Vec2; optodeId?: string } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Vec2>([0, 0]);
   const gesture = useRef<{
@@ -40,13 +43,13 @@ export function LayoutEditor() {
   } | null>(null);
   const [editingPairId, setEditingPairId] = useState<string | null>(null);
   const [editingChannel, setEditingChannel] = useState('');
-  const [quickMatrixExpanded, setQuickMatrixExpanded] = useState(true);
+  const [quickMatrixExpanded, setQuickMatrixExpanded] = useState(false);
   const [channelSolverExpanded, setChannelSolverExpanded] = useState(true);
   const [channelIndexExpanded, setChannelIndexExpanded] = useState(false);
   const [layoutNameDraft, setLayoutNameDraft] = useState('');
   const {
-    project, activeLayoutId, editorTool, selectedOptodeId, pastLayouts, futureLayouts, toast,
-    setEditorTool, selectOptode, addOptode, moveOptode, deleteSelectedOptode,
+    project, activeLayoutId, selectedOptodeId, pastLayouts, futureLayouts, toast,
+    selectOptode, addOptode, moveOptode, deleteSelectedOptode,
     generateGrid, reverseOptodeTypes, generatePairs, updatePairChannelNumber,
     undoLayout, redoLayout, setOptodeRadius, renameActiveLayout,
   } = useProjectStore();
@@ -81,12 +84,35 @@ export function LayoutEditor() {
   useEffect(() => {
     setZoom(1);
     setPan([0, 0]);
+    setMenu(null);
     gesture.current = null;
   }, [layout?.id]);
 
   useEffect(() => {
     setLayoutNameDraft(layout?.name ?? '');
   }, [layout?.id, layout?.name]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!shellRef.current?.contains(event.target as Node)) setMenu(null);
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null);
+      if (menu.optodeId && (event.key === 'Delete' || event.key === 'Backspace') &&
+        !(event.target instanceof HTMLInputElement)) {
+        event.preventDefault();
+        deleteSelectedOptode();
+        setMenu(null);
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', keyboard);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', keyboard);
+    };
+  }, [menu, deleteSelectedOptode]);
 
   if (!layout) return <div className="empty-state">No layout is open.</div>;
 
@@ -141,6 +167,12 @@ export function LayoutEditor() {
 
   const pointerUv = (x: number, y: number) =>
     uvFromScreen([x - pan[0], y - pan[1]], width, height, scale, spacing, mode);
+  const menuPosition = menu && toScreen(menu.point);
+  const insert = (type: 'source' | 'detector') => {
+    if (!menu || menu.optodeId) return;
+    addOptode(type, menu.point);
+    setMenu(null);
+  };
   const updatePan = (event: React.PointerEvent) => {
     const drag = gesture.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
@@ -185,30 +217,6 @@ export function LayoutEditor() {
         </div>
       </div>
 
-      <div className="tool-grid">
-        <button className={editorTool === 'select' ? 'active' : ''} onClick={() => setEditorTool('select')}>SELECT</button>
-        <button className={editorTool === 'add-source' ? 'active source-tool' : ''} onClick={() => setEditorTool('add-source')}>+ SOURCE</button>
-        <button className={editorTool === 'add-detector' ? 'active detector-tool' : ''} onClick={() => setEditorTool('add-detector')}>+ DETECTOR</button>
-        <button disabled={!selectedOptodeId} onClick={deleteSelectedOptode}>DELETE</button>
-      </div>
-
-      <section className="control-block optode-size-control">
-        <div className="control-block-title"><span>OPTODE SPHERE</span><code>Ø {(optodeRadiusMm * 2).toFixed(1)} MM</code></div>
-        <div className="sphere-size-row">
-          <input
-            aria-label="Optode sphere diameter in millimetres"
-            type="range" min={2} max={30} step={0.5}
-            value={optodeRadiusMm * 2}
-            onChange={(event) => setOptodeRadius(Number(event.target.value) / 2)}
-          />
-          <label><span>DIAMETER MM</span><input
-            type="number" min={2} max={30} step={0.5}
-            value={Number((optodeRadiusMm * 2).toFixed(1))}
-            onChange={(event) => setOptodeRadius(Number(event.target.value) / 2)}
-          /></label>
-        </div>
-      </section>
-
       <div className="konva-shell" ref={shellRef}
         onPointerMove={updatePan}
         onPointerUp={event => {
@@ -217,16 +225,22 @@ export function LayoutEditor() {
           updatePan(event);
           gesture.current = null;
           if (drag.moved) return;
-          if (editorTool === 'select') selectOptode(null);
-          else addOptode(editorTool === 'add-source' ? 'source' : 'detector', drag.point);
+          selectOptode(null);
+          const existing = layout.optodes.find(o => Math.hypot(o.uvMm[0] - drag.point[0], o.uvMm[1] - drag.point[1]) < 1e-6);
+          if (existing) {
+            selectOptode(existing.id);
+            setMenu({ point: existing.uvMm, optodeId: existing.id });
+          } else setMenu({ point: drag.point });
         }}
         onLostPointerCapture={event => {
           if (gesture.current?.pointerId === event.pointerId) gesture.current = null;
         }}>
         <Stage width={width} height={height} onWheel={(event) => {
+          setMenu(null);
           event.evt.preventDefault();
           setZoom((value) => Math.max(0.6, Math.min(MAX_ZOOM, value * (event.evt.deltaY > 0 ? 0.9 : 1.1))));
         }} onPointerDown={({ target, evt }) => {
+          setMenu(null);
           const stage = target.getStage();
           if (!stage || target !== stage || evt.button !== 0 || gesture.current) return;
           const point = stage.getPointerPosition();
@@ -243,7 +257,7 @@ export function LayoutEditor() {
             <Line points={[centerX, 0, centerX, height]} stroke="#7e878e" strokeWidth={1} />
             <Line points={[0, centerY, width, centerY]} stroke="#7e878e" strokeWidth={1} />
           </Layer>
-          <Layer listening={editorTool === 'select'}>
+          <Layer>
             {layout.pairs.map((pair) => {
               const source = byId.get(pair.sourceId);
               const detector = byId.get(pair.detectorId);
@@ -290,12 +304,15 @@ export function LayoutEditor() {
                   key={optode.id}
                   x={x}
                   y={y}
-                  draggable={editorTool === 'select'}
+                  draggable
                   dragBoundFunc={(position) => {
                     const snapped = toScreen(pointerUv(position.x, position.y));
                     return { x: snapped[0], y: snapped[1] };
                   }}
                   onMouseDown={(event) => { event.cancelBubble = true; selectOptode(optode.id); }}
+                  onClick={event => {
+                    if (event.evt.button === 0) setMenu({ point: optode.uvMm, optodeId: optode.id });
+                  }}
                   onDragEnd={(event) => moveOptode(
                     optode.id,
                     pointerUv(event.target.x(), event.target.y()),
@@ -319,6 +336,16 @@ export function LayoutEditor() {
             })}
           </Layer>
         </Stage>
+        {menu && menuPosition && <div className="canvas-actions" role="group" aria-label="Optode actions"
+          style={{ left: Math.max(82, Math.min(width - 82, menuPosition[0])),
+            top: Math.max(4, Math.min(height - 40, menuPosition[1] < 59 ? menuPosition[1] + 20 : menuPosition[1] - 55)) }}>
+          {menu.optodeId
+            ? <button className="remove-point" onClick={() => { deleteSelectedOptode(); setMenu(null); }}>Delete {byId.get(menu.optodeId)?.label}</button>
+            : <>
+              <button onClick={() => insert('source')}><i className="source-dot" />Source</button>
+              <button onClick={() => insert('detector')}><i className="detector-dot" />Detector</button>
+            </>}
+        </div>}
         {editingPairId && (() => {
           const pair = layout.pairs.find((item) => item.id === editingPairId);
           const source = pair ? byId.get(pair.sourceId) : undefined;
@@ -339,6 +366,12 @@ export function LayoutEditor() {
         })()}
       </div>
 
+      <div className="editor-actions">
+        <button onClick={useProjectStore.getState().saveLayoutToLibrary}>Store patch</button>
+        <button className="primary" disabled={placing || !layout.optodes.length}
+          onClick={() => void placeIn3D(layout)}>{placing ? 'Placing…' : 'Place in 3D'}</button>
+      </div>
+
       <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>
         <button type="button" className="control-block-title collapsible-control-toggle"
           aria-expanded={advanced} onClick={() => useEditorGrid.setState({ advanced: !advanced })}>
@@ -346,6 +379,22 @@ export function LayoutEditor() {
         </button>
         {advanced && (
           <div className="collapsible-control-body">
+            <section className="control-block optode-size-control">
+              <div className="control-block-title"><span>OPTODE SPHERE</span><code>Ø {(optodeRadiusMm * 2).toFixed(1)} MM</code></div>
+              <div className="sphere-size-row">
+                <input
+                  aria-label="Optode sphere diameter in millimetres"
+                  type="range" min={2} max={30} step={0.5}
+                  value={optodeRadiusMm * 2}
+                  onChange={(event) => setOptodeRadius(Number(event.target.value) / 2)}
+                />
+                <label><span>DIAMETER MM</span><input
+                  type="number" min={2} max={30} step={0.5}
+                  value={Number((optodeRadiusMm * 2).toFixed(1))}
+                  onChange={(event) => setOptodeRadius(Number(event.target.value) / 2)}
+                /></label>
+              </div>
+            </section>
             <div className="parameter-grid two">
               <label><span>SNAP GRID</span>
                 <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode, solver: null })}>

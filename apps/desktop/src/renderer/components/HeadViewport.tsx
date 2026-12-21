@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { HeadModel } from '@cortexlume/core';
 import type { AnatomicalCoverageAnalysis, CortexLumeProject, DigitizerSession, LayoutDefinition, LayoutInstance, ProjectOperationProgress, Vec3 } from '@cortexlume/contracts';
-import { useViewportStore as useProjectStore } from '../store/viewportStore';
+import { useProjectStore } from '../store/projectStore';
+import { cancelPlacement, placeIn3D, usePlacement } from '../store/targetPlacement';
 import {
   add3,
   channelProjection,
@@ -1022,7 +1023,8 @@ export function ScientificScreenshotButton({ pending, sceneReady = true, onClick
   );
 }
 
-export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
+export function HeadViewport() {
+  const placement = usePlacement();
   const [landmarks, setLandmarks] = useState<LandmarkFile['points']>([]);
   const [surfaceRevision, setSurfaceRevision] = useState(0);
   const [screenshotPending, setScreenshotPending] = useState(false);
@@ -1031,7 +1033,7 @@ export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
   const workerCaptureStarted = useRef(false);
   const {
     project, projectPath, selectedInstanceId, selectedHeadOptodeId, instanceEditMode,
-    placeLayout, selectInstance, setInstanceEditMode, updateInstanceAnchor,
+    selectInstance, setInstanceEditMode, updateInstanceAnchor,
     updateInstanceOverride, rotateMapping, toggleInstanceVisibility, removeInstance,
     toast, setToast,
     projectOperation, setProjectOperation,
@@ -1259,7 +1261,7 @@ export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
     <div className="head-viewport" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();
       const layoutId = event.dataTransfer.getData('application/x-cortexlume-layout');
-      if (!preview && layoutId) placeLayout(layoutId);
+      if (layoutId) void placeIn3D(layoutId);
     }}>
       <div className="viewport-overlay top-left">
         {surfaceStatus.state !== 'verified' && (
@@ -1267,7 +1269,7 @@ export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
             {surfaceStatus.state === 'loading' ? 'HEAD MODEL LOADING…' : 'HEAD MODEL UNAVAILABLE'}
           </div>
         )}
-        {!preview && <div className="patch-tabs">
+        {project.instances.length > 0 && <div className="patch-tabs">
           {project.instances.map((instance, index) => (
             <div className={`patch-tab ${instance.id === selectedInstanceId ? 'active' : ''} ${instance.visible === false ? 'is-hidden' : ''}`} key={instance.id}>
               <button className="patch-select" onClick={() => selectInstance(instance.id)}>P{String(index + 1).padStart(2, '0')}</button>
@@ -1275,11 +1277,10 @@ export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
               <button className="patch-remove" aria-label={`Delete P${String(index + 1).padStart(2, '0')}`} title="Delete patch" onClick={() => removeInstance(instance.id)}>×</button>
             </div>
           ))}
-          {project.instances.length === 0 && <span>DROP A PATCH TO LOAD</span>}
         </div>}
       </div>
 
-      {!preview && <div className="viewport-overlay top-right mapping-console">
+      {selected && <div className="viewport-overlay top-right mapping-console">
         <div className="mapping-console-title"><span>ARRAY CONTROL</span><code>{instanceEditMode === 'group' ? 'PATCH' : 'OPTODE'}</code></div>
         <div className="segmented full-width">
           <button disabled={!editable} className={instanceEditMode === 'group' ? 'active' : ''} onClick={() => setInstanceEditMode('group')}>PATCH</button>
@@ -1335,6 +1336,10 @@ export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
             ))}
           </div>
         )}
+        {placement.job && <div className="project-operation-bubble" role="status">
+          <span>{placement.stage === 'search' ? 'Finding placement…' : placement.stage === 'coverage' ? 'Comparing placements…' : 'Placing patch…'}</span>
+          <button onClick={cancelPlacement}>Cancel</button>
+        </div>}
         {projectOperation && (
           <ProjectOperationBubble
             progress={projectOperation}
@@ -1347,11 +1352,11 @@ export function HeadViewport({ preview = false }: { preview?: boolean } = {}) {
           {project.digitizerSessions.length > 0 && <span>{project.digitizerSessions.reduce((sum, session) => sum + session.points.length, 0)} DIGITIZED PTS</span>}
         </div>
       </div>
-      {!preview && <ScientificScreenshotButton
+      <ScientificScreenshotButton
         pending={screenshotPending}
         sceneReady={screenshotSceneReady}
         onClick={() => { void takeScientificScreenshot(); }}
-      />}
+      />
       {/* WebGL-owning module updates use a full document reload in development. */}
       <Canvas
         onPointerMissed={() => selectInstance(selectedInstanceId, null)}

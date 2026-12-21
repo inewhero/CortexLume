@@ -1,12 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { QuickTargetSummary } from '@cortexlume/contracts';
 import {
-  loadQuickTarget,
   quickTargetAvailable,
   searchQuickTargets,
   type QuickTargetSearchItem,
 } from '../lib/quickTarget';
-import { useProjectStore } from '../store/projectStore';
 import './QuickTarget.css';
 
 type SearchState = 'idle' | 'loading' | 'ready' | 'error';
@@ -22,14 +20,15 @@ function TargetDescription({ description }: { description: string }) {
 
 export interface QuickTargetProps {
   compact?: boolean;
+  embedded?: boolean;
   selectedTarget: QuickTargetSummary | null;
   statistic?: string | undefined;
   onSelect(id: string): Promise<void> | void;
   onClear(): void;
 }
 
-export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, compact = false }: QuickTargetProps) {
-  const [expanded, setExpanded] = useState(false);
+export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, compact = false, embedded = false }: QuickTargetProps) {
+  const [expanded, setExpanded] = useState(embedded);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<QuickTargetSearchItem[]>([]);
   const [searchState, setSearchState] = useState<SearchState>('idle');
@@ -81,7 +80,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
     try {
       await onSelect(item.id);
       if (requestId.current !== currentRequest) return;
-      if (compact) setExpanded(false);
+      if (compact && !embedded) setExpanded(false);
       setQuery('');
       setResults([]);
       setSearchState('idle');
@@ -108,7 +107,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
 
   return (
     <section className={`quick-target ${target ? 'has-target' : ''} ${expanded ? 'is-expanded' : 'is-collapsed'}`} aria-labelledby={`${resultsId}-title`}>
-      <button
+      {!embedded && <button
         type="button"
         className="quick-target-toggle"
         aria-expanded={expanded}
@@ -116,7 +115,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
       >
         <strong id={`${resultsId}-title`}>QUICK TARGET</strong>
         <code>{expanded ? '−' : '+'}</code>
-      </button>
+      </button>}
 
       <div className="quick-target-body" aria-hidden={!expanded}>
         {target && !showPicker ? (
@@ -173,22 +172,4 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
       </div>
     </section>
   );
-}
-
-/** Bridge-backed owner kept separate so QuickTarget remains reusable and controlled. */
-export function QuickTargetController() {
-  const functionalTarget = useProjectStore((state) => state.functionalTarget);
-  const setFunctionalTarget = useProjectStore((state) => state.setFunctionalTarget);
-  const quickTarget = functionalTarget?.provenance.sourceKind === 'neurosynth-quick'
-    ? functionalTarget
-    : null;
-  return <QuickTarget
-    selectedTarget={quickTarget?.target ?? null}
-    statistic={quickTarget?.provenance.statistic}
-    onSelect={async (id) => {
-      const nextTarget = await loadQuickTarget(id);
-      setFunctionalTarget(nextTarget);
-    }}
-    onClear={() => setFunctionalTarget(null)}
-  />;
 }
