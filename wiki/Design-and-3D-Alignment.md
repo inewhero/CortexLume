@@ -4,18 +4,18 @@
 
 The 2D editor starts with a standard 5 × 3, 30 mm layout. Red circles are Sources (**S**), blue circles are Detectors (**D**), and the small numbered boxes are channels.
 
-- Use **+ Source** or **+ Detector**, then click the grid to add an optode. New and moved points snap to the 10 mm fine grid; stronger lines mark the 30 mm coarse grid.
-- Choose **Select** to move or select existing points. Click empty space to clear the selection.
+- Click an empty spot and choose **Source** or **Detector** to add an optode. Use **Advanced** to change snapping or place points freely.
+- Drag an optode to move it. Drag empty space to pan the canvas.
 - Adjust **Optode Sphere** when the physical optode diameter differs from the default. Projection uses the finite sphere, not a zero-size point.
 - Expand **Quick Matrix** to set columns, rows, and pitch. **Build** replaces the current layout with a regular alternating S/D matrix; **Reverse S / D** swaps all roles.
-- Expand **Channel Solver** to define the accepted distance range and generate adjacent S–D channels.
+- In **Channel Solver**, choose **Adjacent S/D** or **Distance (mm)** and click **Generate Ch**.
 - Expand **Channel Index** to edit channel numbers directly. The numbered boxes in the 2D canvas remain selectable, while the list is useful for large or multi-patch numbering schemes.
 
 The editor fits both wide and tall layouts into the available canvas. Use the minus, percentage, and plus controls for manual zoom.
 
 ## Store and load reusable patches
 
-Choose **Store Current** in **Patch Library** after the geometry and channel numbering are ready. Rename the layout before storing if the default name is not descriptive. Use **Load to 3D** to create an independent patch instance in the anatomical workspace.
+Click **Place in 3D** to use the current design directly. To reuse it later, choose **Store patch**. In **Patch Library**, choose **Load to 3D** or drag the patch into **3D Align**. All three placement actions use the [active target](Functional-Targeting) when one is selected.
 
 Multiple instances can be loaded on one head. Each P01, P02, and later instance has independent placement and local optode edits. The eye control changes visibility; the × control deletes that instance.
 

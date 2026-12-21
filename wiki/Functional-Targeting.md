@@ -1,21 +1,21 @@
 # Functional Targeting
 
-CortexLume supports one active functional target at a time. A Quick Target and an imported NIfTI map are mutually exclusive: loading a new target replaces the previous functional target.
+CortexLume supports one active target at a time. Choose a Quick Target, a Harvard–Oxford atlas region, or an imported NIfTI map. Changing the target leaves existing patches in place.
 
 ## Quick Target
 
-1. Expand **Quick Target** at the top of **Optode Design**.
+1. Open **Choose target** at the top of **Optode Design** and select **Quick Target**.
 2. Search for a cognitive term or a close synonym.
 3. Select a result to load its literature-derived surface map.
-4. Design and place the patch while comparing its channels with the heatmap in **3D Align**.
+4. Check the channels in the 2D editor and click **Place in 3D**. CortexLume starts the patch at the highest-ranked valid position and rotation that avoids visible patches. You can adjust it in **3D Align**.
 
-Quick Target uses the installed offline catalog of curated Neurosynth association-test maps. Results show the target label, category, study count, and laterality. **Change Target** returns to search; **Clear** removes the active target.
+Quick Target uses the installed offline catalog of curated Neurosynth association-test maps. Click the target name to change it or **×** to restore default placement for future patches.
 
 The visible heatmap is a surface guide, not a new patch. Its color scale appears in the 3D legend. Toggle **FMAP Functional map** in **Info Panel → Anatomy Layers** without deleting the target.
 
 ## Import a NIfTI target map
 
-Choose **Info Panel → Workflow → Import → NIfTI Map**. The import dialog requires the map's template space before file selection:
+Choose **Optode Design → Choose target → NIfTI…**. Select the template space before choosing the file.
 
 - **MNI152NLin6Asym · CortexLume 1 mm**: exact 182 × 218 × 182 RAS+ grid;
 - **MNI152 · FSL / legacy Neurosynth 2 mm**: exact 91 × 109 × 91 FSL-LAS grid or its accepted RAS-equivalent form.
