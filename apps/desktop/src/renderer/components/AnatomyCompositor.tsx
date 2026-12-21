@@ -19,11 +19,6 @@ const fragmentShader = `
   uniform sampler2D scalpDepth;
   varying vec2 vUv;
 
-  // Rendering onto transparent black produces premultiplied layer textures.
-  vec4 over(vec4 under, vec4 layer) {
-    return vec4(layer.rgb + under.rgb * (1.0 - layer.a),
-                layer.a + under.a * (1.0 - layer.a));
-  }
   // Sort actual surface fragments far-to-near, not whole anatomical layers.
   // A sulcus can expose WM in front of a more distant GM fold.
   void orderLayers(inout vec4 a, inout float da, inout vec4 b, inout float db) {
@@ -39,16 +34,24 @@ const fragmentShader = `
     float wd = wm.a > 0.0 ? texture2D(whiteDepth, vUv).r : 1.0;
     float gd = gm.a > 0.0 ? texture2D(grayDepth, vUv).r : 1.0;
     float sd = scalp.a > 0.0 ? texture2D(scalpDepth, vUv).r : 1.0;
-    float depth = min(wd, min(gd, sd));
     orderLayers(wm, wd, gm, gd);
     orderLayers(gm, gd, scalp, sd);
     orderLayers(wm, wd, gm, gd);
-    vec4 result = over(over(over(vec4(0.0), wm), gm), scalp);
+    // Depth-test each sorted fragment against opaque objects already in the
+    // scene. A cortical optode can lie between the scalp and gray matter.
+    #if LAYER_INDEX == 0
+      vec4 result = wm;
+      gl_FragDepth = wd;
+    #elif LAYER_INDEX == 1
+      vec4 result = gm;
+      gl_FragDepth = gd;
+    #else
+      vec4 result = scalp;
+      gl_FragDepth = sd;
+    #endif
     if (result.a <= 0.0) discard;
+    // Layer buffers contain premultiplied colors. Three blends straight alpha.
     gl_FragColor = vec4(result.rgb / result.a, result.a);
-    // Keep scene objects (optodes, channels and landmarks) depth-tested against
-    // the anatomy, while anatomical layers have independent depth buffers.
-    gl_FragDepth = depth;
   }
 `;
 
@@ -119,10 +122,16 @@ export function AnatomyCompositor({ white, gray, scalp }: {
     {createPortal(white, layers[0]!.scene)}
     {createPortal(gray, layers[1]!.scene)}
     {createPortal(scalp, layers[2]!.scene)}
-    <mesh frustumCulled={false} renderOrder={-100} onBeforeRender={(renderer, _scene, camera) => renderAnatomyLayers(layers, renderer, camera)} raycast={() => {}}>
-      <planeGeometry args={[2, 2]} />
-      <shaderMaterial uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader}
-        transparent depthWrite depthTest toneMapped={false} />
-    </mesh>
+    {[0, 1, 2].map(index => (
+      <mesh key={index} frustumCulled={false} renderOrder={-100 + index} raycast={() => {}}
+        onBeforeRender={(renderer, _scene, camera) => {
+          if (index === 0) renderAnatomyLayers(layers, renderer, camera);
+        }}>
+        <planeGeometry args={[2, 2]} />
+        <shaderMaterial defines={{ LAYER_INDEX: index }} uniforms={uniforms}
+          vertexShader={vertexShader} fragmentShader={fragmentShader}
+          transparent depthWrite depthTest toneMapped={false} />
+      </mesh>
+    ))}
   </>;
 }
