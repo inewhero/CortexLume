@@ -46,7 +46,7 @@ export function TargetPicker({ target, onChange, disabled, onToast }: {
       <button disabled={disabled} aria-expanded={open} onClick={() => {
         token.current++; setOpen(!open); setError('');
       }}>
-        <span>Target</span><strong>{target?.target.label ?? 'Choose target'}</strong>
+        <span>Target</span><strong title={target?.target.label}>{target?.target.label ?? 'Choose target'}</strong>
         <span aria-hidden="true">{open ? '−' : '+'}</span>
       </button>
       {target && <button aria-label="Clear target" disabled={disabled} onClick={() => choose(null)}>×</button>}

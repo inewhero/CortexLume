@@ -129,10 +129,10 @@ input:focus, select:focus { border-color: #2b3437; box-shadow: inset 3px 0 var(-
   .workspace, .workspace-panel { transition-duration: 1ms; }
 }
 
-.module-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; padding: 5px 0 8px; border-bottom: 1px solid var(--line); }
-.module-summary strong, .module-summary span { display: block; }
-.module-summary strong { font-size: 13px; }
-.module-summary span { margin-top: 2px; color: var(--muted); font: 9px/1.4 "Cascadia Mono", Consolas, monospace; letter-spacing: .06em; }
+.placement-status { margin-left: auto; display: flex; align-items: center; gap: 10px; padding-left: 10px; background: #263033; color: #fff; font-size: var(--text-body); white-space: nowrap; }
+.placement-status button { min-height: 26px; padding: 0 9px; border: 0; background: var(--accent); }
+.module-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 8px 0; }
+.module-summary span, .library-card-info > span { white-space: nowrap; color: #586366; font: 10px/1.4 var(--font-mono); }
 .history-controls { display: flex; gap: 3px; }
 .history-controls button { width: 30px; padding: 0; font-size: 15px; }
 .zoom-controls { display: flex; gap: 2px; margin-right: 3px; }
@@ -144,6 +144,11 @@ input:focus, select:focus { border-color: #2b3437; box-shadow: inset 3px 0 var(-
 .konva-shell:active .konvajs-content { cursor: grabbing; }
 .canvas-actions { position: absolute; transform: translateX(-50%); display: flex; z-index: 3; padding: 2px; gap: 2px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 2px 6px #0002; }
 .canvas-actions button { display: inline-flex; align-items: center; gap: 5px; border: 0; min-height: 28px; padding: 0 8px; }
+.canvas-actions button { white-space: nowrap; font-size: 11px; letter-spacing: 0; }
+.canvas-actions .add-source { color: #c63329; }
+.canvas-actions .add-detector { color: #106f9c; }
+.canvas-actions .add-source:hover { color: #fff; background: #c63329; }
+.canvas-actions .add-detector:hover { color: #fff; background: #106f9c; }
 .canvas-actions .remove-point { color: #a32c22; }
 .editor-actions, .file-actions { display: flex; gap: 5px; margin-top: 8px; }
 .editor-actions button { flex: 1; }
@@ -248,20 +253,20 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .channel-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
 .channel-row > span { color: var(--muted); text-align: right; font: 9px "Cascadia Mono", Consolas, monospace; }
 
-.library-list { display: grid; gap: 5px; }
-.library-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px; border: 1px solid #c3c9c6; background: #f6f7f4; cursor: grab; }
+.library-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.library-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 8px; border: 1px solid #c3c9c6; background: #f6f7f4; cursor: grab; }
 .library-card:active { cursor: grabbing; }
 .library-card strong, .library-card span { display: block; }
-.library-card strong { font-size: 10px; }
-.library-card span { margin-top: 2px; color: var(--muted); font: var(--text-meta) var(--font-mono); }
+.library-card strong { font-size: 12px; }
+.library-card-info > span { margin-top: 3px; }
 .library-card button { min-height: var(--control-height-compact); padding: 4px 7px; font-size: var(--text-meta); }
 .library-note { margin: 0 0 7px; color: var(--muted); font-size: 9px; line-height: 1.35; }
 .library-card-info { min-width: 0; flex: 1 1 auto; }
-.library-card-heading { display: flex; align-items: center; gap: 5px; }
+.library-card-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 .library-card-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.library-card .library-kind { display: inline-block; margin: 0; padding: 1px 4px; border: 1px solid #b8bfbb; border-radius: 2px; font-size: 8px; line-height: 1.2; }
+.library-card .library-kind { flex: none; white-space: nowrap; font-family: var(--font-mono); color: var(--muted); margin: 0; padding: 1px 4px; border: 1px solid #b8bfbb; border-radius: 2px; font-size: 8px; line-height: 1.2; }
 .library-card .library-kind.built-in { border-color: #7f9b8b; color: #42614f; background: #edf4ef; }
-.library-card-actions { display: grid; grid-template-columns: 42px 78px 25px; flex: 0 0 auto; gap: 3px; }
+.library-card-actions { display: grid; grid-template-columns: 1fr 1.5fr 28px; flex: 0 0 auto; gap: 3px; }
 .library-card-actions button { white-space: nowrap; }
 .library-card-actions .library-remove-button { padding: 0; font-size: 15px; line-height: 1; }
 
@@ -449,11 +454,13 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .mapping-list-row code { color: #445154; font-size: var(--text-meta); text-align: right; }
 .digitizer-dialog > footer { justify-content: flex-end; border-top: 1px solid #aeb6b3; border-bottom: 0; }
 .digitizer-label { display: inline-block; padding: 1px 3px; color: #171a1b; background: #f0c653e8; border: 1px solid #7c6014; font: 800 7px "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
-.layout-name-editor { min-width: 0; display: grid; gap: 2px; }
+.layout-name-editor { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .layout-name-editor input {
   min-width: 0;
-  width: min(220px, 100%);
-  padding: 2px 4px;
+  width: 100%;
+  text-overflow: ellipsis;
+  min-height: 21px;
+  padding: 1px 0;
   border: 1px solid transparent;
   background: transparent;
   color: inherit;

@@ -3,7 +3,7 @@ import { BidsSettings } from './components/BidsSettings';
 import { Inspector } from './components/Inspector';
 import { LayoutLibrary } from './components/LayoutLibrary';
 import { TargetPicker } from './components/TargetPicker';
-import { usePlacement } from './store/targetPlacement';
+import { cancelPlacement, usePlacement } from './store/targetPlacement';
 import { TopBar } from './components/TopBar';
 import type { UpdateCheckResult } from '../shared/startup';
 import { useProjectStore } from './store/projectStore';
@@ -23,6 +23,15 @@ function WorkspaceLoadingFallback({ label }: { label: string }) {
   return <div className="workspace-loading" role="status">LOADING {label}…</div>;
 }
 
+function PlacementStatus() {
+  const { job, stage } = usePlacement();
+  if (!job) return null;
+  return <div className="placement-status" role="status">
+    <span>{stage === 'search' ? 'Finding placement…' : stage === 'coverage' ? 'Comparing placements…' : 'Placing patch…'}</span>
+    <button onClick={cancelPlacement}>Cancel</button>
+  </div>;
+}
+
 function PanelFrame({ title, side, collapsed = false, children }: {
   title: string;
   side?: 'left' | 'right';
@@ -36,6 +45,7 @@ function PanelFrame({ title, side, collapsed = false, children }: {
     >
       <header className="panel-chrome">
         <strong className="panel-title">{title}</strong>
+        {!side && <PlacementStatus />}
       </header>
       <div className="panel-body">{children}</div>
     </section>

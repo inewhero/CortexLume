@@ -37,7 +37,8 @@ export function LayoutEditor() {
   const [spacingDraft, setSpacingDraft] = useState(String(spacing));
   const [menu, setMenu] = useState<{ point: Vec2; optodeId?: string } | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Vec2>([0, 0]);
+  const [focusUv, setFocusUv] = useState<Vec2>([0, 0]);
+  const [offset, setPan] = useState<Vec2>([0, 0]);
   const gesture = useRef<{
     pointerId: number; startX: number; startY: number; origin: Vec2; point: Vec2; moved: boolean;
   } | null>(null);
@@ -82,6 +83,7 @@ export function LayoutEditor() {
   }, []);
 
   useEffect(() => {
+    setFocusUv([0, 0]);
     setZoom(1);
     setPan([0, 0]);
     setMenu(null);
@@ -117,11 +119,21 @@ export function LayoutEditor() {
   if (!layout) return <div className="empty-state">No layout is open.</div>;
 
   const { width, height } = stageSize;
-  const maxU = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[0]) + layout.gridSpacingMm));
-  const maxV = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[1]) + layout.gridSpacingMm));
-  const fitScale = Math.max(1.2, Math.min(4, (width / 2 - 24) / maxU, (height / 2 - 24) / maxV));
+  const fitPatch = () => {
+    const u = layout.optodes.map(o => o.uvMm[0]);
+    const v = layout.optodes.map(o => o.uvMm[1]);
+    const center = (values: number[]) => values.length ? (Math.min(...values) + Math.max(...values)) / 2 : 0;
+    setFocusUv([center(u), center(v)]);
+    setZoom(1);
+    setPan([0, 0]);
+    setMenu(null);
+  };
+  const maxU = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[0] - focusUv[0]) + layout.gridSpacingMm));
+  const maxV = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[1] - focusUv[1]) + layout.gridSpacingMm));
+  const fitScale = Math.min(4, (width / 2 - 24) / maxU, (height / 2 - 24) / maxV);
   const scale = fitScale * zoom;
   const fineGridPx = spacing * scale;
+  const pan: Vec2 = [offset[0] - focusUv[0] * scale, offset[1] + focusUv[1] * scale];
   const centerX = width / 2 + pan[0];
   const centerY = height / 2 + pan[1];
   const toScreen = (uv: Vec2): Vec2 => {
@@ -185,10 +197,41 @@ export function LayoutEditor() {
 
   return (
     <div className="layout-editor-content">
+      <section className={`control-block collapsible-control${quickMatrixExpanded ? ' is-expanded' : ' is-collapsed'}`}>
+        <button
+          type="button"
+          className="control-block-title collapsible-control-toggle"
+          aria-expanded={quickMatrixExpanded}
+          onClick={() => setQuickMatrixExpanded((value) => !value)}
+        >
+          <span>QUICK MATRIX</span><code>{quickMatrixExpanded ? '−' : '+'}</code>
+        </button>
+        <div className="collapsible-control-body">
+          <div className="parameter-grid three">
+            <label><span>X COLS</span><input type="number" min={1} max={12} value={gridColumns} onChange={(event) => setGridColumns(Number(event.target.value))} /></label>
+            <label><span>Y ROWS</span><input type="number" min={1} max={12} value={gridRows} onChange={(event) => setGridRows(Number(event.target.value))} /></label>
+            <label><span>PITCH MM</span><input type="number" min={1} max={100} value={gridPitch} onChange={(event) => setGridPitch(Number(event.target.value))} /></label>
+          </div>
+          <div className="button-row">
+            <button onClick={reverseOptodeTypes}>REVERSE S / D</button>
+            <button className="primary" onClick={() => {
+              generateGrid(gridColumns, gridRows, gridPitch);
+              if (useProjectStore.getState().project !== project) {
+                setFocusUv([0, 0]);
+                setZoom(1);
+                setPan([0, 0]);
+                setQuickMatrixExpanded(false);
+              }
+            }}>BUILD {gridColumns}×{gridRows}</button>
+          </div>
+        </div>
+      </section>
+
       <div className="module-summary">
         <div className="layout-name-editor">
           <input
             aria-label="Layout name"
+            title={layoutNameDraft}
             value={layoutNameDraft}
             maxLength={80}
             onChange={(event) => setLayoutNameDraft(event.target.value)}
@@ -204,12 +247,12 @@ export function LayoutEditor() {
               }
             }}
           />
-          <span>{layout.optodes.length} OPTODES / {layout.pairs.length} CHANNELS</span>
+          <span>{layout.optodes.length} optodes · {layout.pairs.length} channels</span>
         </div>
         <div className="history-controls">
           <div className="zoom-controls">
             <button onClick={() => setZoom((value) => Math.max(0.6, value / 1.16))} title="Zoom out">−</button>
-            <button className="zoom-value" onClick={() => { setZoom(1); setPan([0, 0]); }} title="Fit view">{Math.round(zoom * 100)}%</button>
+            <button className="zoom-value" onClick={fitPatch} title="Fit view">{Math.round(zoom * 100)}%</button>
             <button onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value * 1.16))} title="Zoom in">+</button>
           </div>
           <button disabled={pastLayouts.length === 0} onClick={undoLayout} title="Undo">↶</button>
@@ -248,7 +291,7 @@ export function LayoutEditor() {
           shellRef.current?.setPointerCapture(evt.pointerId);
           gesture.current = {
             pointerId: evt.pointerId, startX: evt.clientX, startY: evt.clientY,
-            origin: pan, point: pointerUv(point.x, point.y), moved: false,
+            origin: offset, point: pointerUv(point.x, point.y), moved: false,
           };
         }}>
           <Layer listening={false}>
@@ -337,13 +380,13 @@ export function LayoutEditor() {
           </Layer>
         </Stage>
         {menu && menuPosition && <div className="canvas-actions" role="group" aria-label="Optode actions"
-          style={{ left: Math.max(82, Math.min(width - 82, menuPosition[0])),
+          style={{ left: Math.max(105, Math.min(width - 105, menuPosition[0])),
             top: Math.max(4, Math.min(height - 40, menuPosition[1] < 59 ? menuPosition[1] + 20 : menuPosition[1] - 55)) }}>
           {menu.optodeId
             ? <button className="remove-point" onClick={() => { deleteSelectedOptode(); setMenu(null); }}>Delete {byId.get(menu.optodeId)?.label}</button>
             : <>
-              <button onClick={() => insert('source')}><i className="source-dot" />Source</button>
-              <button onClick={() => insert('detector')}><i className="detector-dot" />Detector</button>
+              <button className="add-source" onClick={() => insert('source')}>Add Source</button>
+              <button className="add-detector" onClick={() => insert('detector')}>Add Detector</button>
             </>}
         </div>}
         {editingPairId && (() => {
@@ -417,28 +460,6 @@ export function LayoutEditor() {
         )}
       </section>
 
-      <section className={`control-block collapsible-control${quickMatrixExpanded ? ' is-expanded' : ' is-collapsed'}`}>
-        <button
-          type="button"
-          className="control-block-title collapsible-control-toggle"
-          aria-expanded={quickMatrixExpanded}
-          onClick={() => setQuickMatrixExpanded((value) => !value)}
-        >
-          <span>QUICK MATRIX</span><code>{quickMatrixExpanded ? '−' : '+'}</code>
-        </button>
-        <div className="collapsible-control-body">
-          <div className="parameter-grid three">
-            <label><span>X COLS</span><input type="number" min={1} max={12} value={gridColumns} onChange={(event) => setGridColumns(Number(event.target.value))} /></label>
-            <label><span>Y ROWS</span><input type="number" min={1} max={12} value={gridRows} onChange={(event) => setGridRows(Number(event.target.value))} /></label>
-            <label><span>PITCH MM</span><input type="number" min={1} max={100} value={gridPitch} onChange={(event) => setGridPitch(Number(event.target.value))} /></label>
-          </div>
-          <div className="button-row">
-            <button onClick={reverseOptodeTypes}>REVERSE S / D</button>
-            <button className="primary" onClick={() => generateGrid(gridColumns, gridRows, gridPitch)}>BUILD {gridColumns}×{gridRows}</button>
-          </div>
-        </div>
-      </section>
-
       <section className={`control-block collapsible-control${channelSolverExpanded ? ' is-expanded' : ' is-collapsed'}`}>
         <button
           type="button"
@@ -465,7 +486,11 @@ export function LayoutEditor() {
             <button onClick={() => { setMinDistance(5); setMaxDistance(15); }}>05–15</button>
             </>}
             <button className="primary" disabled={byDistance && (minDistance <= 0 || maxDistance < minDistance)}
-              onClick={() => byDistance ? generatePairs(minDistance, maxDistance) : generatePairs()}>GENERATE CH</button>
+              onClick={() => {
+                if (byDistance) generatePairs(minDistance, maxDistance);
+                else generatePairs();
+                fitPatch();
+              }}>GENERATE CH</button>
           </div>
         </div>
       </section>

@@ -16,7 +16,7 @@ describe('LayoutLibrary built-in overlay', () => {
     fireEvent.click(screen.getByText('PATCH LIBRARY'));
     expect(screen.getAllByText('BUILT-IN')).toHaveLength(5);
     expect(screen.queryByText(/10[–-](?:5|10|20)/)).not.toBeInTheDocument();
-    expect(screen.getByText(/3 rows × 5 columns/)).toBeInTheDocument();
+    expect(screen.getByTitle('3x5 grid 30 mm')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'EDIT' })).toHaveLength(6);
     expect(screen.getAllByRole('button', { name: 'LOAD TO 3D' })).toHaveLength(6);
     expect(screen.getAllByRole('button', { name: /Remove .* from library/ })).toHaveLength(6);

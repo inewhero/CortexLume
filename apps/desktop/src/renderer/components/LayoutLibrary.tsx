@@ -1,5 +1,4 @@
 import { placeIn3D, usePlacement } from '../store/targetPlacement';
-import { getBuiltinPatchPreset } from '@cortexlume/core';
 import { patchLibraryEntryKey, useProjectStore } from '../store/projectStore';
 
 export function LayoutLibrary() {
@@ -8,7 +7,6 @@ export function LayoutLibrary() {
   const renderEntry = (entry: (typeof library)[number]) => {
     const layout = entry.layout;
     const entryKey = patchLibraryEntryKey(entry);
-    const preset = entry.source === 'builtin-rule' ? getBuiltinPatchPreset(entry.presetId) : null;
     const builtIn = entry.source === 'builtin-rule';
     return (
       <div
@@ -22,18 +20,12 @@ export function LayoutLibrary() {
       >
         <div className="library-card-info">
           <div className="library-card-heading">
-            <strong>{layout.name}</strong>
+            <strong title={layout.name}>{layout.name}</strong>
             <span className={`library-kind ${builtIn ? 'built-in' : ''}`}>
               {builtIn ? 'BUILT-IN' : 'PROJECT'}
             </span>
           </div>
-          <span>
-            {preset?.rows != null && preset.columns != null
-              ? `${preset.rows} rows × ${preset.columns} columns · `
-              : ''}
-            {layout.optodes.length} optodes · {layout.pairs.length} pairs
-          </span>
-          {preset && <span>{preset.pitchMm} mm nominal</span>}
+          <span>{layout.optodes.length} optodes · {layout.pairs.length} channels</span>
         </div>
         <div className="library-card-actions">
           <button onClick={() => copyLayoutToEditor(entryKey)}>EDIT</button>

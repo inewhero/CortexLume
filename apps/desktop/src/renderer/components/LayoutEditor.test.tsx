@@ -135,6 +135,24 @@ describe('LayoutEditor', () => {
     expect(useProjectStore.getState().selectedOptodeId).toBeNull();
   });
 
+  it('fits the edited bounds after channel generation without shifting optodes', () => {
+    const state = useProjectStore.getState();
+    state.generateGrid(1, 1, 30);
+    state.addOptode('detector', [30, 10]);
+    const points = () => useProjectStore.getState().project.layouts[0]!.optodes.map(o => o.uvMm);
+    const before = points();
+    render(<LayoutEditor />);
+    backgroundGesture(12, 12, 80, -55);
+    fireEvent.click(screen.getByTitle('Zoom in'));
+    canvas.group.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'GENERATE CH' }));
+    const [a, b] = canvas.group.mock.calls.filter(([props]) => props.dragBoundFunc).slice(-2).map(([props]) => props);
+    expect((a.x + b.x) / 2).toBe(198);
+    expect((a.y + b.y) / 2).toBe(185);
+    expect(screen.getByTitle('Fit view')).toHaveTextContent('100%');
+    expect(points()).toEqual(before);
+  });
+
   it('opens the channel input at its translated midpoint after a click', () => {
     const { container } = render(<LayoutEditor />);
     canvas.group.mockClear();
@@ -157,7 +175,7 @@ describe('LayoutEditor', () => {
     expect(useProjectStore.getState()).toBe(before);
     expect(screen.queryByRole('group', { name: 'Optode actions' })).toBeNull();
     backgroundGesture(198 - 62 + 20, 185 + 38, 1, 1);
-    fireEvent.click(screen.getByRole('button', { name: 'Detector' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Detector' }));
     const optodes = useProjectStore.getState().project.layouts[0]!.optodes;
     expect(optodes).toHaveLength(before.project.layouts[0]!.optodes.length + 1);
     expect(optodes.at(-1)!.uvMm).toEqual([10, 0]);
@@ -169,7 +187,7 @@ describe('LayoutEditor', () => {
     const grid = screen.getByLabelText('SNAP GRID');
     fireEvent.change(grid, { target: { value: 'Free' } });
     backgroundGesture(201.5, 189.25);
-    fireEvent.click(screen.getByRole('button', { name: 'Source' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Source' }));
     const position = () => {
       const state = useProjectStore.getState();
       const layout = state.project.layouts.find((item) => item.id === state.activeLayoutId)!;
