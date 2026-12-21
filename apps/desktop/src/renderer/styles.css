@@ -145,6 +145,8 @@ input:focus, select:focus { border-color: #2b3437; box-shadow: inset 3px 0 var(-
 
 .konva-shell { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line-strong); background: #f4f5f3; }
 .konva-shell canvas { display: block; }
+.konva-shell .konvajs-content { touch-action: none; cursor: grab; }
+.konva-shell:active .konvajs-content { cursor: grabbing; }
 .canvas-channel-input { position: absolute; z-index: 4; width: 41px; height: 20px; padding: 2px 4px; border: 2px solid var(--accent); box-shadow: 0 3px 10px #0003; text-align: center; font-weight: 800; }
 .control-block { margin-top: 10px; padding: 9px; border: 1px solid var(--line); background: #eff1ee; }
 .control-block:first-child { margin-top: 0; }

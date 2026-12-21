@@ -80,13 +80,15 @@ export function snapUvToGrid([u, v]: Vec2, spacingMm = FINE_GRID_MM, mode: GridM
 export function traceGrid(
   mode: GridMode, halfWidth: number, halfHeight: number, pitch: number,
   line: (x: number, y: number, x2: number, y2: number) => void,
+  panX = 0, panY = 0,
 ) {
   if (mode === 'Free' || mode === 'Square') return;
   const { width, height, edges } = tiles[mode];
-  const cols = Math.ceil(halfWidth / (width * pitch));
-  const rows = Math.ceil(halfHeight / (height * pitch));
-  for (let i = -cols - 1; i < cols; i++) {
-    for (let j = -rows; j < rows; j++) {
+  // Only trace the visible tiles. The canvas inverts the grid's Y axis.
+  const firstCol = Math.floor((-halfWidth - panX) / (width * pitch)) - 1;
+  const firstRow = Math.floor((-halfHeight + panY) / (height * pitch));
+  for (let i = firstCol; i < (halfWidth - panX) / (width * pitch); i++) {
+    for (let j = firstRow; j < (halfHeight + panY) / (height * pitch); j++) {
       for (const [[x, y], [a, b]] of edges) {
         line((i * width + x) * pitch, (j * height + y) * pitch,
           (i * width + a) * pitch, (j * height + b) * pitch);

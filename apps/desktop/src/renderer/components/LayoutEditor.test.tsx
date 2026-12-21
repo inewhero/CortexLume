@@ -29,6 +29,17 @@ class ResizeObserverStub {
   disconnect() {}
 }
 
+function backgroundGesture(x: number, y: number, dx = 0, dy = 0) {
+  const shell = document.querySelector<HTMLElement>('.konva-shell')!;
+  shell.setPointerCapture = vi.fn();
+  const stage = { getStage: () => stage, getPointerPosition: () => ({ x, y }) };
+  const pointer = (type: string, clientX: number, clientY: number) =>
+    Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY }), { pointerId: 1 });
+  act(() => canvas.stage.mock.lastCall![0].onPointerDown({ target: stage, evt: pointer('pointerdown', x, y) }));
+  fireEvent(shell, pointer('pointermove', x + dx, y + dy));
+  fireEvent(shell, pointer('pointerup', x + dx, y + dy));
+}
+
 describe('LayoutEditor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -107,6 +118,49 @@ describe('LayoutEditor', () => {
     }
   });
 
+  it('pans without editing, retains selection and recenters on Fit view', () => {
+    const state = useProjectStore.getState();
+    state.selectOptode(state.project.layouts[0]!.optodes[0]!.id);
+    render(<LayoutEditor />);
+    const before = useProjectStore.getState();
+    const marker = () => canvas.group.mock.lastCall![0];
+    const { x, y } = marker();
+    backgroundGesture(20, 25, 73, -49);
+    expect(marker()).toMatchObject({ x: x + 73, y: y - 49 });
+    expect(marker().dragBoundFunc({ x: x + 74, y: y - 50 })).toEqual({ x: x + 73, y: y - 49 });
+    expect(useProjectStore.getState()).toBe(before);
+    fireEvent.click(screen.getByTitle('Fit view'));
+    expect(marker()).toMatchObject({ x, y });
+    backgroundGesture(20, 25);
+    expect(useProjectStore.getState().selectedOptodeId).toBeNull();
+  });
+
+  it('opens the channel input at its translated midpoint after a click', () => {
+    const { container } = render(<LayoutEditor />);
+    canvas.group.mockClear();
+    backgroundGesture(20, 25, 37, -18);
+    const channel = canvas.group.mock.calls.find(([props]) => props.onClick)![0];
+    const label = channel.children.find((child: { props?: { text?: string } }) => child?.props?.text);
+    act(() => channel.onClick({ evt: { button: 0 } }));
+    const input = container.querySelector<HTMLInputElement>('.canvas-channel-input')!;
+    expect(input).toHaveFocus();
+    expect(input.value).toBe(label.props.text);
+    expect(Number.parseFloat(input.style.left)).toBeCloseTo(label.props.x - 10);
+    expect(Number.parseFloat(input.style.top)).toBeCloseTo(label.props.y - 4);
+  });
+
+  it('pans in add mode without creating a point and places at the shifted origin on click', () => {
+    render(<LayoutEditor />);
+    fireEvent.click(screen.getByRole('button', { name: '+ DETECTOR' }));
+    const before = useProjectStore.getState();
+    backgroundGesture(20, 25, -62, 38);
+    expect(useProjectStore.getState()).toBe(before);
+    backgroundGesture(198 - 62, 185 + 38, 1, 1);
+    const optodes = useProjectStore.getState().project.layouts[0]!.optodes;
+    expect(optodes).toHaveLength(before.project.layouts[0]!.optodes.length + 1);
+    expect(optodes.at(-1)!.uvMm).toEqual([0, 0]);
+  });
+
   it('places and drags freely, then resumes square snapping', () => {
     render(<LayoutEditor />);
     fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
@@ -114,8 +168,7 @@ describe('LayoutEditor', () => {
     fireEvent.change(grid, { target: { value: 'Free' } });
     fireEvent.click(screen.getByRole('button', { name: '+ SOURCE' }));
     expect(canvas.layer.mock.lastCall![0].listening).toBe(false);
-    const stage = { getStage: () => stage, getPointerPosition: () => ({ x: 201.5, y: 189.25 }) };
-    act(() => canvas.stage.mock.lastCall![0].onMouseDown({ target: stage }));
+    backgroundGesture(201.5, 189.25);
     const position = () => {
       const state = useProjectStore.getState();
       const layout = state.project.layouts.find((item) => item.id === state.activeLayoutId)!;
@@ -143,6 +196,7 @@ describe('LayoutEditor', () => {
     render(<LayoutEditor />);
     fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
     fireEvent.change(screen.getByLabelText('SNAP GRID'), { target: { value: mode } });
+    backgroundGesture(25, 25, -731, 520);
     const shape = canvas.shape.mock.lastCall![0];
     const { dragBoundFunc } = canvas.group.mock.lastCall![0];
     const vertices: number[][] = [];

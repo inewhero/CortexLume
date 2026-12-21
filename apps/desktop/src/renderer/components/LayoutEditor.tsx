@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
 import { create } from 'zustand';
-import type Konva from 'konva';
+import type { Vec2 } from '@cortexlume/contracts';
 import {
   COARSE_GRID_MM,
   FINE_GRID_MM,
@@ -34,6 +34,10 @@ export function LayoutEditor() {
   const byDistance = solver ? solver === 'range' : mode === 'Square';
   const [spacingDraft, setSpacingDraft] = useState(String(spacing));
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Vec2>([0, 0]);
+  const gesture = useRef<{
+    pointerId: number; startX: number; startY: number; origin: Vec2; point: Vec2; moved: boolean;
+  } | null>(null);
   const [editingPairId, setEditingPairId] = useState<string | null>(null);
   const [editingChannel, setEditingChannel] = useState('');
   const [quickMatrixExpanded, setQuickMatrixExpanded] = useState(true);
@@ -76,6 +80,8 @@ export function LayoutEditor() {
 
   useEffect(() => {
     setZoom(1);
+    setPan([0, 0]);
+    gesture.current = null;
   }, [layout?.id]);
 
   useEffect(() => {
@@ -90,10 +96,16 @@ export function LayoutEditor() {
   const fitScale = Math.max(1.2, Math.min(4, (width / 2 - 24) / maxU, (height / 2 - 24) / maxV));
   const scale = fitScale * zoom;
   const fineGridPx = spacing * scale;
+  const centerX = width / 2 + pan[0];
+  const centerY = height / 2 + pan[1];
+  const toScreen = (uv: Vec2): Vec2 => {
+    const [x, y] = screenFromUv(uv, width, height, scale);
+    return [x + pan[0], y + pan[1]];
+  };
   const gridLines = [];
   if (mode === 'Square') {
-    for (let x = (width / 2) % fineGridPx; x <= width; x += fineGridPx) {
-      const uMm = Math.round((x - width / 2) / fineGridPx) * spacing;
+    for (let x = centerX % fineGridPx; x <= width; x += fineGridPx) {
+      const uMm = Math.round((x - centerX) / fineGridPx) * spacing;
       const coarse = uMm % COARSE_GRID_MM === 0;
       gridLines.push(<Line
         key={`x-${x}`}
@@ -102,8 +114,8 @@ export function LayoutEditor() {
         strokeWidth={coarse ? 0.8 : 0.45}
       />);
     }
-    for (let y = (height / 2) % fineGridPx; y <= height; y += fineGridPx) {
-      const vMm = Math.round((height / 2 - y) / fineGridPx) * spacing;
+    for (let y = centerY % fineGridPx; y <= height; y += fineGridPx) {
+      const vMm = Math.round((centerY - y) / fineGridPx) * spacing;
       const coarse = vMm % COARSE_GRID_MM === 0;
       gridLines.push(<Line
         key={`y-${y}`}
@@ -114,31 +126,29 @@ export function LayoutEditor() {
     }
   } else if (mode !== 'Free') {
     gridLines.push(
-      <Shape key={mode} x={width / 2} y={height / 2} scaleY={-1} stroke="#c2c8c5" strokeWidth={0.6}
+      <Shape key={mode} x={centerX} y={centerY} scaleY={-1} stroke="#c2c8c5" strokeWidth={0.6}
         sceneFunc={(context, shape) => {
           context.beginPath();
           traceGrid(mode, width / 2, height / 2, fineGridPx, (x, y, a, b) => {
             context.moveTo(x, y);
             context.lineTo(a, b);
-          });
+          }, ...pan);
           context.strokeShape(shape);
         }}
       />,
     );
   }
 
-  const pointerUv = (x: number, y: number) => uvFromScreen([x, y], width, height, scale, spacing, mode);
-  const addAtPointer = (stage: Konva.Stage) => {
-    if (editorTool === 'select') {
-      selectOptode(null);
-      return;
-    }
-    const point = stage.getPointerPosition();
-    if (!point) return;
-    addOptode(
-      editorTool === 'add-source' ? 'source' : 'detector',
-      pointerUv(point.x, point.y),
-    );
+  const pointerUv = (x: number, y: number) =>
+    uvFromScreen([x - pan[0], y - pan[1]], width, height, scale, spacing, mode);
+  const updatePan = (event: React.PointerEvent) => {
+    const drag = gesture.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    setPan([drag.origin[0] + dx, drag.origin[1] + dy]);
   };
 
   return (
@@ -167,7 +177,7 @@ export function LayoutEditor() {
         <div className="history-controls">
           <div className="zoom-controls">
             <button onClick={() => setZoom((value) => Math.max(0.6, value / 1.16))} title="Zoom out">−</button>
-            <button className="zoom-value" onClick={() => setZoom(1)} title="Fit view">{Math.round(zoom * 100)}%</button>
+            <button className="zoom-value" onClick={() => { setZoom(1); setPan([0, 0]); }} title="Fit view">{Math.round(zoom * 100)}%</button>
             <button onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value * 1.16))} title="Zoom in">+</button>
           </div>
           <button disabled={pastLayouts.length === 0} onClick={undoLayout} title="Undo">↶</button>
@@ -199,38 +209,59 @@ export function LayoutEditor() {
         </div>
       </section>
 
-      <div className="konva-shell" ref={shellRef}>
+      <div className="konva-shell" ref={shellRef}
+        onPointerMove={updatePan}
+        onPointerUp={event => {
+          const drag = gesture.current;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          updatePan(event);
+          gesture.current = null;
+          if (drag.moved) return;
+          if (editorTool === 'select') selectOptode(null);
+          else addOptode(editorTool === 'add-source' ? 'source' : 'detector', drag.point);
+        }}
+        onLostPointerCapture={event => {
+          if (gesture.current?.pointerId === event.pointerId) gesture.current = null;
+        }}>
         <Stage width={width} height={height} onWheel={(event) => {
           event.evt.preventDefault();
           setZoom((value) => Math.max(0.6, Math.min(MAX_ZOOM, value * (event.evt.deltaY > 0 ? 0.9 : 1.1))));
-        }} onMouseDown={(event) => {
-          if (event.target === event.target.getStage()) addAtPointer(event.target.getStage()!);
+        }} onPointerDown={({ target, evt }) => {
+          const stage = target.getStage();
+          if (!stage || target !== stage || evt.button !== 0 || gesture.current) return;
+          const point = stage.getPointerPosition();
+          if (!point) return;
+          shellRef.current?.setPointerCapture(evt.pointerId);
+          gesture.current = {
+            pointerId: evt.pointerId, startX: evt.clientX, startY: evt.clientY,
+            origin: pan, point: pointerUv(point.x, point.y), moved: false,
+          };
         }}>
           <Layer listening={false}>
             <Rect width={width} height={height} fill="#f4f5f3" />
             {gridLines}
-            <Line points={[width / 2, 0, width / 2, height]} stroke="#7e878e" strokeWidth={1} />
-            <Line points={[0, height / 2, width, height / 2]} stroke="#7e878e" strokeWidth={1} />
+            <Line points={[centerX, 0, centerX, height]} stroke="#7e878e" strokeWidth={1} />
+            <Line points={[0, centerY, width, centerY]} stroke="#7e878e" strokeWidth={1} />
           </Layer>
           <Layer listening={editorTool === 'select'}>
             {layout.pairs.map((pair) => {
               const source = byId.get(pair.sourceId);
               const detector = byId.get(pair.detectorId);
               if (!source || !detector) return null;
-              const a = screenFromUv(source.uvMm, width, height, scale);
-              const b = screenFromUv(detector.uvMm, width, height, scale);
+              const a = toScreen(source.uvMm);
+              const b = toScreen(detector.uvMm);
               const showNumber = Math.hypot(a[0] - b[0], a[1] - b[1]) >= 44;
               return (
-                <Group key={pair.id}>
+                <Group key={pair.id} onClick={event => {
+                  if (event.evt.button !== 0) return;
+                  // Opening on mousedown lets the canvas immediately blur the new input.
+                  setEditingPairId(pair.id);
+                  setEditingChannel(String(pair.channelNumber ?? ''));
+                }}>
                   <Line listening={false} points={[...a, ...b]} stroke={pair.shortChannel ? '#c85c33' : '#78828a'} strokeWidth={1.4} opacity={0.92} />
                   {showNumber && <Rect
                     x={(a[0] + b[0]) / 2 - 10} y={(a[1] + b[1]) / 2 - 7}
                     width={20} height={14} fill="#eef0ed" stroke="#7c858a" strokeWidth={0.7}
-                    onMouseDown={(event) => {
-                      event.cancelBubble = true;
-                      setEditingPairId(pair.id);
-                      setEditingChannel(String(pair.channelNumber ?? ''));
-                    }}
                   />}
                   {showNumber && <Text
                     x={(a[0] + b[0]) / 2 - 10}
@@ -240,11 +271,6 @@ export function LayoutEditor() {
                     fill="#3f484e"
                     fontStyle="bold"
                     fontSize={9}
-                    onMouseDown={(event) => {
-                      event.cancelBubble = true;
-                      setEditingPairId(pair.id);
-                      setEditingChannel(String(pair.channelNumber ?? ''));
-                    }}
                   />}
                 </Group>
               );
@@ -252,7 +278,7 @@ export function LayoutEditor() {
             {[...layout.optodes].sort((a, b) =>
               Number(a.id === selectedOptodeId) - Number(b.id === selectedOptodeId)
             ).map((optode) => {
-              const [x, y] = screenFromUv(optode.uvMm, width, height, scale);
+              const [x, y] = toScreen(optode.uvMm);
               const selected = optode.id === selectedOptodeId;
               const distance = (nearestMm.get(optode.id) ?? Infinity) * scale;
               const radius = Math.min(12.5, Math.max(1, distance * 0.42));
@@ -266,12 +292,7 @@ export function LayoutEditor() {
                   y={y}
                   draggable={editorTool === 'select'}
                   dragBoundFunc={(position) => {
-                    const snapped = screenFromUv(
-                      pointerUv(position.x, position.y),
-                      width,
-                      height,
-                      scale,
-                    );
+                    const snapped = toScreen(pointerUv(position.x, position.y));
                     return { x: snapped[0], y: snapped[1] };
                   }}
                   onMouseDown={(event) => { event.cancelBubble = true; selectOptode(optode.id); }}
@@ -303,8 +324,8 @@ export function LayoutEditor() {
           const source = pair ? byId.get(pair.sourceId) : undefined;
           const detector = pair ? byId.get(pair.detectorId) : undefined;
           if (!pair || !source || !detector) return null;
-          const a = screenFromUv(source.uvMm, width, height, scale);
-          const b = screenFromUv(detector.uvMm, width, height, scale);
+          const a = toScreen(source.uvMm);
+          const b = toScreen(detector.uvMm);
           const commit = () => {
             updatePairChannelNumber(pair.id, Number(editingChannel) || 1);
             setEditingPairId(null);
