@@ -34,6 +34,8 @@ describe('3D screenshot action layout', () => {
     const source = readFileSync(fileURLToPath(new URL('./HeadViewport.tsx', import.meta.url)), 'utf8');
     const css = readFileSync(fileURLToPath(new URL('../styles.css', import.meta.url)), 'utf8');
     expect(source).toContain('className="viewport-overlay bottom-left-stack"');
+    const stack = source.slice(source.indexOf('className="viewport-overlay bottom-left-stack"'), source.indexOf('<div className="legend">'));
+    expect(stack).toContain('<PlacementStatus />');
     expect(source.indexOf('{projectOperation && (')).toBeGreaterThan(source.indexOf('className="viewport-overlay bottom-left-stack"'));
     expect(source.indexOf('{projectOperation && (')).toBeLessThan(source.indexOf('<div className="legend">'));
     expect(source.indexOf('className="toast"')).toBeLessThan(source.indexOf('className="coverage-map-legend"'));

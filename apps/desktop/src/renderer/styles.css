@@ -129,8 +129,6 @@ input:focus, select:focus { border-color: #2b3437; box-shadow: inset 3px 0 var(-
   .workspace, .workspace-panel { transition-duration: 1ms; }
 }
 
-.placement-status { margin-left: auto; display: flex; align-items: center; gap: 10px; padding-left: 10px; background: #263033; color: #fff; font-size: var(--text-body); white-space: nowrap; }
-.placement-status button { min-height: 26px; padding: 0 9px; border: 0; background: var(--accent); }
 .module-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 8px 0; }
 .module-summary span, .library-card-info > span { white-space: nowrap; color: #586366; font: 10px/1.4 var(--font-mono); }
 .history-controls { display: flex; gap: 3px; }
@@ -575,6 +573,9 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
   transform: none;
   pointer-events: auto;
 }
+.project-operation-bubble.placement-status { width: min(210px, 100%); justify-content: space-between; gap: 6px; padding: 5px 6px 5px 10px; font-size: var(--text-body); }
+.placement-status > span { min-width: 0; overflow-wrap: anywhere; }
+.project-operation-bubble.placement-status > button { min-height: 24px; padding: 3px 7px; }
 .project-operation-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
 .project-operation-copy strong { color: #f3f5f3; font-size: 10px; letter-spacing: .06em; }
 .project-operation-copy span { overflow: hidden; color: #c5cecc; font: 9px/1.35 var(--font-mono); letter-spacing: .04em; text-overflow: ellipsis; white-space: nowrap; }

@@ -412,7 +412,7 @@ export function LayoutEditor() {
       <div className="editor-actions">
         <button onClick={useProjectStore.getState().saveLayoutToLibrary}>Store patch</button>
         <button className="primary" disabled={placing || !layout.optodes.length}
-          onClick={() => void placeIn3D(layout)}>{placing ? 'Placing…' : 'Place in 3D'}</button>
+          onClick={() => void placeIn3D(layout)}>Place in 3D</button>
       </div>
 
       <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>

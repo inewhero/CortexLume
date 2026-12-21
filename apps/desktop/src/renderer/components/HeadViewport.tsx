@@ -6,7 +6,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { HeadModel } from '@cortexlume/core';
 import type { AnatomicalCoverageAnalysis, CortexLumeProject, DigitizerSession, LayoutDefinition, LayoutInstance, ProjectOperationProgress, Vec3 } from '@cortexlume/contracts';
 import { useProjectStore } from '../store/projectStore';
-import { placeIn3D } from '../store/targetPlacement';
+import { cancelPlacement, placeIn3D, usePlacement } from '../store/targetPlacement';
 import {
   add3,
   channelProjection,
@@ -1023,6 +1023,15 @@ export function ScientificScreenshotButton({ pending, sceneReady = true, onClick
   );
 }
 
+function PlacementStatus() {
+  const { job, stage } = usePlacement();
+  if (!job) return null;
+  return <div className="project-operation-bubble placement-status" role="status">
+    <span>{stage === 'search' ? 'Finding placement…' : stage === 'coverage' ? 'Comparing placements…' : 'Placing patch…'}</span>
+    <button onClick={cancelPlacement}>Cancel</button>
+  </div>;
+}
+
 export function HeadViewport() {
   const [landmarks, setLandmarks] = useState<LandmarkFile['points']>([]);
   const [surfaceRevision, setSurfaceRevision] = useState(0);
@@ -1307,6 +1316,7 @@ export function HeadViewport() {
       )}
 
       <div className="viewport-overlay bottom-left-stack">
+        <PlacementStatus />
         {toast && <MessageToast key={toast} message={toast} />}
         {displayedFunctionalTarget && (
           <div className="target-map-legend">
