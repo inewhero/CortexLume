@@ -327,20 +327,6 @@ interface ProjectStore {
   setAnatomyAppearance(layer: keyof AnatomyAppearance, appearance: Partial<AnatomyAppearance[keyof AnatomyAppearance]>): void;
 }
 
-function updatePairDistances(layout: LayoutDefinition): LayoutDefinition {
-  const byId = new Map(layout.optodes.map((optode) => [optode.id, optode]));
-  return {
-    ...layout,
-    updatedAt: now(),
-    pairs: layout.pairs.flatMap((pair) => {
-      const source = byId.get(pair.sourceId);
-      const detector = byId.get(pair.detectorId);
-      if (!source || !detector) return [];
-      return [{ ...pair, nominalDistanceMm: distance(source.uvMm, detector.uvMm) }];
-    }),
-  };
-}
-
 /**
  * Invalidate scientific data that was computed from one or more instances.
  *
@@ -373,7 +359,13 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
     set((state) => {
       const current = state.project.layouts.find((layout) => layout.id === state.activeLayoutId);
       if (!current) return state;
-      const nextLayout = updatePairDistances(mutator(current));
+      const edited = mutator(current);
+      if (edited === current) return state;
+      // Channel endpoints and distances belong to one optode geometry.
+      const nextLayout = {
+        ...edited, updatedAt: now(),
+        pairs: edited.optodes === current.optodes ? edited.pairs : [],
+      };
       return {
         project: {
           ...state.project,
@@ -774,17 +766,20 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       }));
       set({ selectedOptodeId: optodeId, editorTool: 'select' });
     },
-    moveOptode: (optodeId, uvMm) => mutateActiveLayout((layout) => ({
-      ...layout,
-      optodes: layout.optodes.map((optode) => optode.id === optodeId ? { ...optode, uvMm } : optode),
-    })),
+    moveOptode: (optodeId, uvMm) => mutateActiveLayout((layout) => {
+      const point = layout.optodes.find(o => o.id === optodeId);
+      if (!point || distance(point.uvMm, uvMm) < 1e-8) return layout;
+      return {
+        ...layout,
+        optodes: layout.optodes.map(o => o === point ? { ...o, uvMm } : o),
+      };
+    }),
     deleteSelectedOptode: () => {
       const selected = get().selectedOptodeId;
       if (!selected) return;
       mutateActiveLayout((layout) => ({
         ...layout,
         optodes: layout.optodes.filter((optode) => optode.id !== selected),
-        pairs: layout.pairs.filter((pair) => pair.sourceId !== selected && pair.detectorId !== selected),
       }));
       set({ selectedOptodeId: null });
     },
@@ -833,11 +828,6 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
           const type: OptodeType = optode.type === 'source' ? 'detector' : 'source';
           return { ...optode, type, label: labels.get(optode.id)! };
         }),
-        pairs: layout.pairs.map((pair) => ({
-          ...pair,
-          sourceId: pair.detectorId,
-          detectorId: pair.sourceId,
-        })),
       };
     }),
     generatePairs: (...range) => {
