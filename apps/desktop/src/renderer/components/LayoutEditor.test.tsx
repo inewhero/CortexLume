@@ -58,6 +58,10 @@ describe('LayoutEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
     const grid = screen.getByLabelText('SNAP GRID');
     const spacing = screen.getByLabelText('SPACING MM');
+    const diameter = screen.getByLabelText('Optode diameter in millimetres');
+    fireEvent.change(diameter, { target: { value: '12' } });
+    expect(useProjectStore.getState().project.projectionSettings.optodeRadiusMm).toBe(6);
+    expect(diameter.closest('.control-block')?.querySelector('.control-block')).toBeNull();
     expect(grid).toHaveValue('Square');
     expect(spacing).toHaveValue(10);
     fireEvent.change(spacing, { target: { value: '4.5' } });
@@ -65,6 +69,44 @@ describe('LayoutEditor', () => {
     expect(spacing).toBeDisabled();
     fireEvent.change(grid, { target: { value: 'Pentagonal' } });
     expect(spacing).toHaveValue(4.5);
+  });
+
+  it('requires a fresh solve after geometry or pairing changes and restores solved history', () => {
+    const state = useProjectStore.getState();
+    const layout = () => useProjectStore.getState().project.layouts[0]!;
+    const point = layout().optodes[0]!;
+    render(<LayoutEditor />);
+    const action = () => document.querySelector('.editor-actions .primary')!;
+    expect(action()).toHaveTextContent('Place in 3D');
+    act(() => {
+      state.renameActiveLayout('Custom');
+      state.moveOptode(point.id, point.uvMm);
+      state.updatePairChannelNumber(layout().pairs[0]!.id, 90);
+    });
+    expect(action()).toHaveTextContent('Place in 3D');
+    act(() => state.moveOptode(point.id, [7, 4]));
+    expect(action()).toHaveTextContent('Solve Channel');
+    expect(layout().pairs).toHaveLength(0);
+    fireEvent.click(screen.getByTitle('Undo'));
+    expect(action()).toHaveTextContent('Place in 3D');
+    fireEvent.click(screen.getByTitle('Redo'));
+    fireEvent.click(action());
+    expect(action()).toHaveTextContent('Place in 3D');
+    expect(useProjectStore.getState().project.instances).toHaveLength(0);
+    fireEvent.click(screen.getByText('Adjacent S/D'));
+    expect(action()).toHaveTextContent('Solve Channel');
+    fireEvent.click(action());
+    expect(action()).toHaveTextContent('Place in 3D');
+    fireEvent.click(screen.getByTitle('Undo'));
+    expect(action()).toHaveTextContent('Solve Channel');
+    fireEvent.click(screen.getByTitle('Redo'));
+    expect(action()).toHaveTextContent('Place in 3D');
+    act(() => state.reverseOptodeTypes());
+    expect(action()).toHaveTextContent('Solve Channel');
+    act(() => state.generateGrid(1, 1, 30));
+    fireEvent.click(action());
+    expect(action()).toHaveTextContent('Solve Channel');
+    expect(useProjectStore.getState().project.instances).toHaveLength(0);
   });
 
   it('retains grid settings through a manual editor remount', () => {
@@ -94,7 +136,7 @@ describe('LayoutEditor', () => {
     render(<LayoutEditor />);
     fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
     const grid = screen.getByLabelText('SNAP GRID');
-    const generate = screen.getByRole('button', { name: 'GENERATE CH' });
+    const generate = screen.getByRole('button', { name: 'Solve Channel' });
     expect(screen.getByLabelText('MIN')).toHaveValue(25);
     fireEvent.change(grid, { target: { value: 'Triangular' } });
     expect(screen.getByText('Adjacent S/D')).toHaveAttribute('aria-pressed', 'true');
@@ -145,7 +187,7 @@ describe('LayoutEditor', () => {
     backgroundGesture(12, 12, 80, -55);
     fireEvent.click(screen.getByTitle('Zoom in'));
     canvas.group.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'GENERATE CH' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Solve Channel' }));
     const [a, b] = canvas.group.mock.calls.filter(([props]) => props.dragBoundFunc).slice(-2).map(([props]) => props);
     expect((a.x + b.x) / 2).toBe(198);
     expect((a.y + b.y) / 2).toBe(185);

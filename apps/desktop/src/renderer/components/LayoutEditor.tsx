@@ -34,6 +34,10 @@ export function LayoutEditor() {
   const [gridPitch, setGridPitch] = useState(30);
   const { advanced, mode, spacing, solver } = useEditorGrid();
   const byDistance = solver ? solver === 'range' : mode === 'Square';
+  const solverKey = byDistance ? [minDistance, maxDistance].join(':') : 'adjacent';
+  // Pair IDs survive renumbering and undo, but each solve generates new ones.
+  const [solutions, setSolutions] = useState(() => new Map<string, string>());
+  const [diameterDraft, setDiameterDraft] = useState<string | null>(null);
   const [spacingDraft, setSpacingDraft] = useState(String(spacing));
   const [menu, setMenu] = useState<{ point: Vec2; optodeId?: string } | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -88,6 +92,7 @@ export function LayoutEditor() {
     setPan([0, 0]);
     setMenu(null);
     gesture.current = null;
+    setSolutions(new Map());
   }, [layout?.id]);
 
   useEffect(() => {
@@ -116,6 +121,17 @@ export function LayoutEditor() {
     };
   }, [menu, deleteSelectedOptode]);
 
+  const solutionId = layout?.pairs[0]?.id;
+  useEffect(() => {
+    if (!solutionId) return;
+    setSolutions(previous => {
+      if (previous.has(solutionId)) return previous;
+      const next = new Map(previous);
+      next.set(solutionId, solverKey);
+      if (next.size > 51) next.delete(next.keys().next().value!);
+      return next;
+    });
+  }, [solutionId, solverKey]);
   if (!layout) return <div className="empty-state">No layout is open.</div>;
 
   const { width, height } = stageSize;
@@ -127,6 +143,18 @@ export function LayoutEditor() {
     setZoom(1);
     setPan([0, 0]);
     setMenu(null);
+  };
+  const ready = !!solutionId && (solutions.get(solutionId) ?? solverKey) === solverKey;
+  const invalidRange = byDistance && (minDistance < 1 || maxDistance < minDistance || maxDistance > 100);
+  const solve = () => {
+    if (byDistance) generatePairs(minDistance, maxDistance);
+    else generatePairs();
+    fitPatch();
+    const state = useProjectStore.getState();
+    if (!state.project.layouts.find(item => item.id === activeLayoutId)?.pairs.length) {
+      setChannelSolverExpanded(true);
+      state.setToast('No matching source–detector pairs.');
+    }
   };
   const maxU = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[0] - focusUv[0]) + layout.gridSpacingMm));
   const maxV = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[1] - focusUv[1]) + layout.gridSpacingMm));
@@ -411,54 +439,11 @@ export function LayoutEditor() {
 
       <div className="editor-actions">
         <button onClick={useProjectStore.getState().saveLayoutToLibrary}>Store patch</button>
-        <button className="primary" disabled={placing || !layout.optodes.length}
-          onClick={() => void placeIn3D(layout)}>Place in 3D</button>
-      </div>
-
-      <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>
-        <button type="button" className="control-block-title collapsible-control-toggle"
-          aria-expanded={advanced} onClick={() => useEditorGrid.setState({ advanced: !advanced })}>
-          <span>ADVANCED</span><code>{advanced ? '−' : '+'}</code>
+        <button className="primary" disabled={placing || !layout.optodes.length || (!ready && invalidRange)}
+          onClick={ready ? () => void placeIn3D(layout) : solve}>
+          {ready ? 'Place in 3D' : 'Solve Channel'}
         </button>
-        {advanced && (
-          <div className="collapsible-control-body">
-            <section className="control-block optode-size-control">
-              <div className="control-block-title"><span>OPTODE SPHERE</span><code>Ø {(optodeRadiusMm * 2).toFixed(1)} MM</code></div>
-              <div className="sphere-size-row">
-                <input
-                  aria-label="Optode sphere diameter in millimetres"
-                  type="range" min={2} max={30} step={0.5}
-                  value={optodeRadiusMm * 2}
-                  onChange={(event) => setOptodeRadius(Number(event.target.value) / 2)}
-                />
-                <label><span>DIAMETER MM</span><input
-                  type="number" min={2} max={30} step={0.5}
-                  value={Number((optodeRadiusMm * 2).toFixed(1))}
-                  onChange={(event) => setOptodeRadius(Number(event.target.value) / 2)}
-                /></label>
-              </div>
-            </section>
-            <div className="parameter-grid two">
-              <label><span>SNAP GRID</span>
-                <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode, solver: null })}>
-                  {GRID_MODES.map((name) => <option key={name}>{name}</option>)}
-                </select>
-              </label>
-              <label><span>SPACING MM</span>
-                <input type="number" min={2} max={100} step={0.5} disabled={mode === 'Free'}
-                  value={spacingDraft} onChange={(event) => {
-                    setSpacingDraft(event.target.value);
-                    const value = event.target.valueAsNumber;
-                    if (Number.isFinite(value)) {
-                      useEditorGrid.setState({ spacing: Math.min(100, Math.max(2, value)) });
-                    }
-                  }}
-                  onBlur={() => setSpacingDraft(String(spacing))} />
-              </label>
-            </div>
-          </div>
-        )}
-      </section>
+      </div>
 
       <section className={`control-block collapsible-control${channelSolverExpanded ? ' is-expanded' : ' is-collapsed'}`}>
         <button
@@ -480,19 +465,51 @@ export function LayoutEditor() {
             <label><span>MIN</span><input type="number" min={1} max={100} value={minDistance} onChange={(event) => setMinDistance(Number(event.target.value))} /></label>
             <label><span>MAX</span><input type="number" min={1} max={100} value={maxDistance} onChange={(event) => setMaxDistance(Number(event.target.value))} /></label>
           </div>}
-          <div className="button-row">
-            {byDistance && <>
+          {byDistance && <div className="button-row">
             <button onClick={() => { setMinDistance(25); setMaxDistance(40); }}>25–40</button>
             <button onClick={() => { setMinDistance(5); setMaxDistance(15); }}>05–15</button>
-            </>}
-            <button className="primary" disabled={byDistance && (minDistance <= 0 || maxDistance < minDistance)}
-              onClick={() => {
-                if (byDistance) generatePairs(minDistance, maxDistance);
-                else generatePairs();
-                fitPatch();
-              }}>GENERATE CH</button>
-          </div>
+          </div>}
         </div>
+      </section>
+
+      <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>
+        <button type="button" className="control-block-title collapsible-control-toggle"
+          aria-expanded={advanced} onClick={() => useEditorGrid.setState({ advanced: !advanced })}>
+          <span>ADVANCED</span><code>{advanced ? '−' : '+'}</code>
+        </button>
+        {advanced && (
+          <div className="collapsible-control-body">
+            <div className="parameter-grid advanced-fields">
+              <label><span>SNAP GRID</span>
+                <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode, solver: null })}>
+                  {GRID_MODES.map((name) => <option key={name}>{name}</option>)}
+                </select>
+              </label>
+              <label><span>SPACING MM</span>
+                <input type="number" min={2} max={100} step={0.5} disabled={mode === 'Free'}
+                  value={spacingDraft} onChange={(event) => {
+                    setSpacingDraft(event.target.value);
+                    const value = event.target.valueAsNumber;
+                    if (Number.isFinite(value)) {
+                      useEditorGrid.setState({ spacing: Math.min(100, Math.max(2, value)) });
+                    }
+                  }}
+                  onBlur={() => setSpacingDraft(String(spacing))} />
+              </label>
+              <label><span>OPTODE Ø MM</span>
+                <input type="number" min={2} max={30} step={0.5}
+                  aria-label="Optode diameter in millimetres"
+                  value={diameterDraft ?? Number((optodeRadiusMm * 2).toFixed(1))}
+                  onChange={event => {
+                    setDiameterDraft(event.target.value);
+                    const diameter = event.target.valueAsNumber;
+                    if (diameter >= 2 && diameter <= 30) setOptodeRadius(diameter / 2);
+                  }}
+                  onBlur={() => setDiameterDraft(null)} />
+              </label>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className={`control-block channel-table-block collapsible-control${channelIndexExpanded ? ' is-expanded' : ' is-collapsed'}`}>

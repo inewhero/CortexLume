@@ -11,7 +11,7 @@ export function LayoutLibrary() {
     return (
       <div
         className="library-card"
-        draggable
+        draggable={layout.pairs.length > 0}
         key={entryKey}
         onDragStart={(event) => {
           event.dataTransfer.setData('application/x-cortexlume-layout', entryKey);
@@ -29,7 +29,7 @@ export function LayoutLibrary() {
         </div>
         <div className="library-card-actions">
           <button onClick={() => copyLayoutToEditor(entryKey)}>EDIT</button>
-          <button disabled={placing} onClick={() => void placeIn3D(entryKey)}>LOAD TO 3D</button>
+          <button disabled={placing || !layout.pairs.length} onClick={() => void placeIn3D(entryKey)}>LOAD TO 3D</button>
           <button
             className="library-remove-button"
             aria-label={`Remove ${layout.name} from library`}

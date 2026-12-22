@@ -390,11 +390,12 @@ export function Inspector() {
           <button className={project.projectionSettings.mode === 'scalp' ? 'active' : ''} onClick={() => setProjectionMode('scalp')}>SCALP</button>
           <button className={project.projectionSettings.mode === 'cortex' ? 'active' : ''} onClick={() => setProjectionMode('cortex')}>CORTEX</button>
         </div>
-        <label className="parameter-field">
-          <span>{pair ? (overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE') : 'AUTO DEPTH LIMIT FROM SCALP'}</span>
+        <label className="parameter-field projection-depth">
+          {pair && <span>{overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE'}</span>}
           <div>
             <input
               type="range"
+              aria-label={pair ? 'Channel depth in millimetres' : 'Depth limit in millimetres'}
               min="1"
               max="40"
               step="1"

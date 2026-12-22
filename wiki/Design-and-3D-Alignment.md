@@ -4,11 +4,11 @@
 
 The 2D editor starts with a standard 5 × 3, 30 mm layout. Red circles are Sources (**S**), blue circles are Detectors (**D**), and the small numbered boxes are channels.
 
-- Click an empty spot and choose **Source** or **Detector** to add an optode. Use **Advanced** to change snapping or place points freely.
+- Click an empty spot and choose **Add Source** or **Add Detector** to add an optode. Use **Advanced** to change snapping or place points freely.
 - Drag an optode to move it. Drag empty space to pan the canvas.
-- Adjust **Optode Sphere** when the physical optode diameter differs from the default. Projection uses the finite sphere, not a zero-size point.
+- Adjust **Advanced → Optode Ø mm** when the physical optode diameter differs from the default. Projection uses the finite sphere, not a zero-size point.
 - Expand **Quick Matrix** to set columns, rows, and pitch. **Build** replaces the current layout with a regular alternating S/D matrix; **Reverse S / D** swaps all roles.
-- In **Channel Solver**, choose **Adjacent S/D** or **Distance (mm)** and click **Generate Ch**.
+- In **Channel Solver**, choose **Adjacent S/D** or **Distance (mm)** and click **Solve Channel** below the canvas. Once channels are available, the button changes to **Place in 3D**. Editing optodes or changing pairing criteria requires another solve.
 - Expand **Channel Index** to edit channel numbers directly. The numbered boxes in the 2D canvas remain selectable, while the list is useful for large or multi-patch numbering schemes.
 
 The editor fits both wide and tall layouts into the available canvas. Use the minus, percentage, and plus controls for manual zoom.
