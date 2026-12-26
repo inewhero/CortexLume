@@ -105,7 +105,11 @@ function tooltipPosition(object: THREE.Object3D, camera: THREE.Camera, size: { w
   const ndc = new THREE.Vector3().setFromMatrixPosition(object.matrixWorld).project(camera);
   const x = (1 + ndc.x) * size.width / 2;
   const y = (1 - ndc.y) * size.height / 2;
-  return [Math.max(6, Math.min(size.width - 270, x - 132)), y + 170 < size.height ? y + 20 : Math.max(6, y - 158)];
+  const left = Math.max(6, Math.min(size.width - 270, x - 132));
+  // Reserve the lower-right array controls and lower-left legend.
+  const bottomInset = left + 264 > size.width - 208 ? 236 : 56;
+  const top = y + 170 < size.height - bottomInset ? y + 20 : y - 158;
+  return [left, Math.max(6, Math.min(top, size.height - bottomInset - 144))];
 }
 
 function AtlasTopRegion({ point }: { point: Vec3 }) {
@@ -805,8 +809,8 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
             <div className="head-tooltip foreground-tooltip">
               <strong>CH{pair.channelNumber ?? '—'}</strong>
               <span>SCALP MNI: {formatRas(channelScalp)}</span>
-              <span>CORTICAL CONTACT MNI: {formatRas(sensitivity.corticalContact)}</span>
-              <span>DEPTH TARGET MNI: {formatRas(sensitivity.target)}</span>
+              <span>CORTEX MNI: {formatRas(sensitivity.corticalContact)}</span>
+              <span>TARGET MNI: {formatRas(sensitivity.target)}</span>
               <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm · EFFECTIVE DEPTH: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
               <AtlasTopRegion point={sensitivity.corticalContact} />
             </div>
@@ -1301,7 +1305,7 @@ export function HeadViewport() {
       </div>
 
       {selected && <div className="viewport-overlay top-right mapping-console">
-        <div className="mapping-console-title"><span>ARRAY CONTROL</span><code>{instanceEditMode === 'group' ? 'PATCH' : 'OPTODE'}</code></div>
+        <div className="mapping-console-title"><span>ARRAY CONTROL</span><code>{instanceEditMode === 'group' ? 'PATCH' : 'SINGLE'}</code></div>
         <div className="segmented full-width">
           <button disabled={!editable} className={instanceEditMode === 'group' ? 'active' : ''} onClick={() => setInstanceEditMode('group')}>PATCH</button>
           <button disabled={!editable} className={instanceEditMode === 'individual' ? 'active' : ''} onClick={() => setInstanceEditMode('individual')}>SINGLE</button>
