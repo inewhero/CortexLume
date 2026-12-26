@@ -118,6 +118,19 @@ describe('default optode matrix', () => {
     expect(after.selectedHeadPairId).toBe(layout.pairs[0]!.id);
   });
 
+  it('does not switch Single to Patch when inspecting a channel', () => {
+    const state = useProjectStore.getState();
+    state.newProject();
+    const id = state.placeLayout(useProjectStore.getState().activeLayoutId)!;
+    state.setInstanceEditMode('individual');
+    const before = useProjectStore.getState();
+    const layout = before.project.layouts.find(l => l.id === before.project.instances[0]!.definitionId)!;
+    state.selectChannel(id, layout.pairs[0]!.id);
+    expect(useProjectStore.getState().instanceEditMode).toBe('individual');
+    expect(useProjectStore.getState().selectedHeadOptodeId).toBeNull();
+    expect(useProjectStore.getState().project).toBe(before.project);
+  });
+
   it('keeps pair depth overrides independent across copied layout instances', () => {
     useProjectStore.getState().newProject();
     const layoutId = useProjectStore.getState().activeLayoutId;

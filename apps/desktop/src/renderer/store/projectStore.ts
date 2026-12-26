@@ -1024,22 +1024,10 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       selectedHeadOptodeId,
       selectedHeadPairId: null,
     }),
-    selectChannel: (selectedInstanceId, selectedHeadPairId) => set((state) => {
-      const selected = state.project.instances.find((instance) => instance.id === selectedInstanceId);
-      const project = selected && !selected.locked ? {
-        ...state.project,
-        updatedAt: now(),
-        instances: state.project.instances.map((instance) => instance.id === selectedInstanceId
-          ? { ...instance, locked: true }
-          : instance),
-      } : state.project;
-      return {
-        selectedInstanceId,
-        selectedHeadOptodeId: null,
-        selectedHeadPairId,
-        instanceEditMode: 'group',
-        project,
-      };
+    selectChannel: (selectedInstanceId, selectedHeadPairId) => set({
+      selectedInstanceId,
+      selectedHeadOptodeId: null,
+      selectedHeadPairId,
     }),
     setInstanceEditMode: (instanceEditMode) => set((state) => ({
       instanceEditMode,

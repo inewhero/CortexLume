@@ -1224,7 +1224,11 @@ export function HeadViewport() {
 
   const nudge = (uMm: number, vMm: number) => {
     if (!editable) return;
-    if (instanceEditMode === 'individual' && selectedHeadOptodeId && selectedLayout) {
+    if (instanceEditMode === 'individual') {
+      if (!selectedHeadOptodeId || !selectedLayout?.optodes.some(o => o.id === selectedHeadOptodeId)) {
+        setToast('Select an optode first.');
+        return;
+      }
       const uv = effectiveUv(selectedLayout, selected, selectedHeadOptodeId);
       updateInstanceOverride(selected.id, selectedHeadOptodeId, [uv[0] + uMm, uv[1] + vMm]);
       return;
@@ -1281,7 +1285,7 @@ export function HeadViewport() {
           {project.instances.map((instance, index) => (
             <div className={`patch-tab ${instance.id === selectedInstanceId ? 'active' : ''} ${instance.visible === false ? 'is-hidden' : ''}`} key={instance.id}>
               <button className="patch-select" onClick={() => selectInstance(instance.id)}>P{String(index + 1).padStart(2, '0')}</button>
-              <button className="patch-visibility" aria-label={`${instance.visible === false ? 'Show' : 'Hide'} P${String(index + 1).padStart(2, '0')}`} title={instance.visible === false ? 'Show patch' : 'Hide patch'} onClick={() => toggleInstanceVisibility(instance.id)}>{instance.visible === false ? '○' : '◉'}</button>
+              <button className="patch-visibility" aria-label={`${instance.visible === false ? 'Show' : 'Hide'} P${String(index + 1).padStart(2, '0')}`} title={instance.visible === false ? 'Show patch' : 'Hide patch'} onClick={() => toggleInstanceVisibility(instance.id)}>{instance.visible === false ? '∅' : '◉'}</button>
               <button className="patch-remove" aria-label={`Delete P${String(index + 1).padStart(2, '0')}`} title="Delete patch" onClick={() => removeInstance(instance.id)}>×</button>
             </div>
           ))}
@@ -1300,12 +1304,12 @@ export function HeadViewport() {
           <button disabled={!editable} onClick={() => nudge(5, 0)}>R</button>
           <button disabled={!editable} onClick={() => nudge(0, -5)}>P</button>
         </div>
-        <div className="mapping-rotation">
+        {instanceEditMode === 'group' && <div className="mapping-rotation">
           <span>MAPPING ROTATION</span>
           <div className="rotation-four">
             {[-5, -1, 1, 5].map((degrees) => <button key={degrees} disabled={!editable} onClick={() => selected && rotateMapping(selected.id, -degrees * Math.PI / 180)}>{degrees > 0 ? '+' : '−'}{Math.abs(degrees)}°</button>)}
           </div>
-        </div>
+        </div>}
       </div>}
 
       {overlaps.length > 0 && (
