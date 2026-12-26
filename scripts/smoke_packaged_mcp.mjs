@@ -105,7 +105,7 @@ try {
   const tools = await client.listTools();
   const expectedTools = [
     'get_capabilities', 'list_targets', 'search_targets', 'list_atlas_regions', 'list_patch_library', 'plan_project',
-    'save_project', 'release_plan', 'inspect_project', 'export_brainnet', 'export_atlasviewer', 'capture_project_screenshot', 'open_project',
+    'save_project', 'release_plan', 'inspect_project', 'export_brainnet', 'export_atlasviewer', 'capture_workspace_screenshot', 'capture_project_screenshot', 'open_project',
   ];
   if (tools.tools.map((tool) => tool.name).join(',') !== expectedTools.join(',')) {
     throw new Error(`Unexpected packaged MCP tools: ${tools.tools.map((tool) => tool.name).join(', ')}`);

@@ -16,7 +16,10 @@ const { spawnCalls, spawnMock } = vi.hoisted(() => {
       };
       child.stdout = new PassThrough();
       child.stderr = new PassThrough();
-      child.kill = vi.fn();
+      child.kill = vi.fn(() => {
+        setImmediate(() => child.emit('exit', null));
+        return true;
+      });
       calls.push({ command, args, options });
       setImmediate(() => {
         void (async () => {
@@ -32,7 +35,8 @@ const { spawnCalls, spawnMock } = vi.hoisted(() => {
             camera: request.camera,
             layers: request.layers,
           }));
-          child.emit('exit', 0);
+          // Simulate Electron hanging after a successful workspace write.
+          if (!args.includes('--mcp-workspace')) child.emit('exit', 0);
         })().catch((error) => child.emit('error', error));
       });
       return child;
@@ -50,7 +54,7 @@ describe('MCP capture process bridge', () => {
     spawnMock.mockClear();
   });
 
-  it('isolates worker stdout and passes exact roots/hash through non-Node Electron args', async () => {
+  it.each([false, true])('isolates worker output and handles shutdown (workspace=%s)', async (workspace) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'cortexlume-mcp-process-'));
     const projectPath = path.join(root, 'project.cortexlume');
     await copyFile(path.resolve(process.cwd(), '../../examples/cases/05-nifti-functional-target/nifti-visual-target.cortexlume'), projectPath);
@@ -77,18 +81,21 @@ describe('MCP capture process bridge', () => {
       environment: { ELECTRON_RUN_AS_NODE: '1', CORTEXLUME_MCP_CHILD: '1' },
     });
     const result = await capture({
+      workspace,
       project: detailed.project,
       projectPath,
       sourceProjectSha256: detailed.archiveProjectSha256,
       temporaryPath: path.join(root, '.capture.png'),
-      logicalWidth: 800,
-      logicalHeight: 400,
-      dpr: 1.5,
+      logicalWidth: workspace ? 1200 : 800,
+      logicalHeight: workspace ? 800 : 400,
+      dpr: workspace ? 1 : 1.5,
       camera,
       layers,
     });
-    expect(result).toMatchObject({ width: 1200, height: 600, camera, layers });
+    expect(result).toMatchObject({ width: 1200, height: workspace ? 800 : 600, camera, layers });
     expect(spawnCalls).toHaveLength(1);
+    expect(spawnCalls[0]!.args.includes('--mcp-workspace')).toBe(workspace);
+    expect(spawnMock.mock.results[0]!.value.kill).toHaveBeenCalledTimes(workspace ? 1 : 0);
     expect(spawnCalls[0]!.args).toContain(`--mcp-root=${root}`);
     expect(spawnCalls[0]!.args).toContain(`--mcp-capture-project-sha256=${detailed.archiveProjectSha256}`);
     expect((spawnCalls[0]!.options.env as NodeJS.ProcessEnv).ELECTRON_RUN_AS_NODE).toBeUndefined();

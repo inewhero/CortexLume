@@ -9,8 +9,9 @@ declare global {
   interface Window {
     cortexlume: DesktopApi & { startup: StartupRuntimeApi };
     cortexlumeMcpScreenshot?: {
+      workspaceReady(): Promise<{ accepted: true }>;
       request(): Promise<Pick<McpScreenshotWorkerRequest,
-        'logicalWidth' | 'logicalHeight' | 'dpr' | 'camera' | 'layers'>>;
+        'workspace' | 'logicalWidth' | 'logicalHeight' | 'dpr' | 'camera' | 'layers'>>;
       complete(completion: McpScreenshotWorkerCompletion): Promise<{ accepted: true }>;
       fail(message: string): Promise<{ accepted: true }>;
     };

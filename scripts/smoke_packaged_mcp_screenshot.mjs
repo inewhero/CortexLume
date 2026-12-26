@@ -54,6 +54,15 @@ function inspectRgbaAlpha(png, width, height) {
 
 try {
   await client.connect(transport);
+  const workspace = await client.callTool({
+    name: 'capture_workspace_screenshot', arguments: { projectPath },
+  }, { timeout: 120_000 });
+  if (workspace.isError) throw new Error(JSON.stringify(workspace.content));
+  const image = workspace.content.find((item) => item.type === 'image');
+  if (image?.mimeType !== 'image/png') throw new Error('Missing inline workspace PNG');
+  const bytes = Buffer.from(image.data, 'base64');
+  if (bytes.readUInt32BE(16) !== 1500 || bytes.readUInt32BE(20) !== 940
+    || workspace.structuredContent?.source !== 'saved-project') throw new Error('Invalid workspace capture');
   const result = await client.callTool({
     name: 'capture_project_screenshot',
     arguments: {

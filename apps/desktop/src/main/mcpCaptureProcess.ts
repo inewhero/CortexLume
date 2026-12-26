@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { rm } from 'node:fs/promises';
+import { rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   CortexLumeProjectSchema,
@@ -104,6 +104,7 @@ export function createMcpCaptureProcess(
       const args = options.packaged
         ? [workerArgument, projectHashArgument, ...rootArguments]
         : [options.appRoot, workerArgument, projectHashArgument, ...rootArguments];
+      if (request.workspace) args.push('--mcp-workspace', '--force-device-scale-factor=1');
       await new Promise<void>((resolve, reject) => {
         const child = spawn(options.executable, args, {
           cwd: options.packaged ? path.dirname(options.executable) : options.appRoot,
@@ -111,7 +112,19 @@ export function createMcpCaptureProcess(
           windowsHide: true,
           stdio: ['ignore', 'pipe', 'pipe'],
         });
+        // The worker publishes its result atomically after the PNG. Electron
+        // can hang during native shutdown even after all its windows close.
+        let publishedAt = 0;
+        let reaping = false;
+        const check = setInterval(() => {
+          if (!publishedAt) {
+            void stat(resultPath).then(() => { publishedAt ||= Date.now(); }, () => {});
+          } else if (!reaping && Date.now() - publishedAt >= 2000) {
+            reaping = child.kill();
+          }
+        }, 250);
         const timeout = setTimeout(() => {
+          clearInterval(check);
           child.kill();
           reject(new Error(`Screenshot worker timed out after ${options.timeoutMs ?? MCP_CAPTURE_WORKER_TIMEOUT_MS} ms.`));
         }, options.timeoutMs ?? MCP_CAPTURE_WORKER_TIMEOUT_MS);
@@ -124,12 +137,14 @@ export function createMcpCaptureProcess(
           if (stderr.length < 32_768) stderr += chunk.toString();
         });
         child.once('error', (error) => {
+          clearInterval(check);
           clearTimeout(timeout);
           reject(error);
         });
         child.once('exit', (code) => {
+          clearInterval(check);
           clearTimeout(timeout);
-          if (code === 0) resolve();
+          if (code === 0 || reaping) resolve();
           else reject(new Error(`Screenshot worker exited with code ${code ?? 'unknown'}${stderr.trim() ? `: ${stderr.trim()}` : '.'}`));
         });
       });

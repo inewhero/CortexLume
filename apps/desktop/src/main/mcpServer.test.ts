@@ -466,6 +466,19 @@ describe('CortexLume MCP runtime', () => {
     expect(outside.isError).toBe(true);
     expect(JSON.stringify(outside.content)).toMatch(/outside MCP authorized roots/);
     expect(captureProjectScreenshot).toHaveBeenCalledTimes(2);
+
+    const workspace = await client.callTool({ name: 'capture_workspace_screenshot', arguments: { projectPath } });
+    expect(workspace.structuredContent).toMatchObject({ width: 1500, height: 940, source: 'saved-project' });
+    expect(workspace.content).toContainEqual({
+      type: 'image', mimeType: 'image/png', data: transparentPng(1500, 940).toString('base64'),
+    });
+    const request = captureProjectScreenshot.mock.calls[2]![0];
+    expect(request.workspace).toBe(true);
+    await expect(readFile(request.temporaryPath)).rejects.toMatchObject({ code: 'ENOENT' });
+    for (const args of [{ projectPath, width: 800 }, { projectPath: path.join(root, '..', 'outside.cortexlume') }]) {
+      expect((await client.callTool({ name: 'capture_workspace_screenshot', arguments: args })).isError).toBe(true);
+    }
+    expect(captureProjectScreenshot).toHaveBeenCalledTimes(3);
   });
 
   it('writes headless BrainNet and AtlasViewer bundles to unique authorized directories', async () => {
@@ -672,7 +685,7 @@ describe('CortexLume MCP runtime', () => {
     expect(listed.tools.map((tool) => tool.name)).toEqual([
       'get_capabilities', 'list_targets', 'search_targets', 'list_atlas_regions', 'list_patch_library',
       'plan_project', 'save_project', 'release_plan', 'inspect_project', 'export_brainnet', 'export_atlasviewer',
-      'capture_project_screenshot', 'open_project',
+      'capture_workspace_screenshot', 'capture_project_screenshot', 'open_project',
     ]);
     expect(listed.tools.find((tool) => tool.name === 'plan_project')?.inputSchema.required).toContain('target');
     expect((listed.tools.find((tool) => tool.name === 'save_project')?.inputSchema.properties as Record<string, { default?: unknown }>).consumePlan?.default).toBe(true);

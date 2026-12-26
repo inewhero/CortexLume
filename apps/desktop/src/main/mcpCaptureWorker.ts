@@ -209,10 +209,10 @@ export async function completeMcpCaptureWorker(
   const png = decodeScientificScreenshotBase64(completion.pngBase64);
   // The shared writer's validation is repeated by the MCP parent after the
   // child exits; validate the minimum PNG invariants before publishing temp.
-  if (png.byteLength < 33 || png[25] !== 6
+  if (png.byteLength < 33 || (png[25] !== 6 && !(request.workspace && png[25] === 2))
     || new DataView(png.buffer, png.byteOffset, png.byteLength).getUint32(16) !== width
     || new DataView(png.buffer, png.byteOffset, png.byteLength).getUint32(20) !== height) {
-    throw new Error('Screenshot worker completion PNG is not the requested RGBA image.');
+    throw new Error('Screenshot worker completion PNG is not the requested image.');
   }
   const temporaryPath = await resolveAuthorizedPath(request.temporaryPath, authorizedRoots, {
     mustExist: false,

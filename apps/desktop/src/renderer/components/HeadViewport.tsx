@@ -1005,8 +1005,25 @@ function HeadScene({ landmarks, surfaceRevision, onSurfacesReady }: {
   );
 }
 
+// Drei mounts DOM labels in separate React roots after the WebGL frame.
+async function waitForWorkspaceLabels(project: CortexLumeProject) {
+  const expected = project.instances.reduce((count, instance) => {
+    if (instance.visible === false) return count;
+    return count + (project.layouts.find((layout) => layout.id === instance.definitionId)?.pairs.length ?? 0);
+  }, 0);
+  const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const deadline = performance.now() + 10_000;
+  while (!document.querySelector('.landmark-label') || document.querySelectorAll('.channel-index-3d').length < expected) {
+    if (performance.now() > deadline) throw new Error('Workspace labels did not finish rendering.');
+    await nextFrame();
+  }
+  await document.fonts.ready;
+  await nextFrame();
+  await nextFrame();
+}
+
 type WorkerCaptureRequest = Pick<McpScreenshotWorkerRequest,
-  'logicalWidth' | 'logicalHeight' | 'dpr' | 'camera' | 'layers'>;
+  'workspace' | 'logicalWidth' | 'logicalHeight' | 'dpr' | 'camera' | 'layers'>;
 type CaptureScientificScene = (request?: WorkerCaptureRequest) => ScientificScreenshotResult;
 
 function createScientificSceneCapture(
@@ -1170,12 +1187,18 @@ export function HeadViewport() {
   useEffect(() => {
     const worker = window.cortexlumeMcpScreenshot;
     if (!worker || !workerCaptureRequest || !screenshotCapture.current
-      || !screenshotSceneReady || workerCaptureStarted.current) return;
+      || !projectPath || !screenshotSceneReady || workerCaptureStarted.current) return;
     workerCaptureStarted.current = true;
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
         try {
+          if (workerCaptureRequest.workspace) {
+            void waitForWorkspaceLabels(useProjectStore.getState().project)
+              .then(() => worker.workspaceReady())
+              .catch((error) => worker.fail(String(error).slice(0, 1000)));
+            return;
+          }
           const captured = screenshotCapture.current!(workerCaptureRequest);
           void worker.complete({
             pngBase64: screenshotPngToBase64(captured.png),
@@ -1199,7 +1222,7 @@ export function HeadViewport() {
       window.cancelAnimationFrame(firstFrame);
       window.cancelAnimationFrame(secondFrame);
     };
-  }, [screenshotSceneReady, workerCaptureRequest]);
+  }, [projectPath, screenshotSceneReady, workerCaptureRequest]);
 
   useEffect(() => {
     const worker = window.cortexlumeMcpScreenshot;

@@ -313,7 +313,7 @@ function resolveScreenshotCamera(input: {
   };
 }
 
-function validatePngDimensions(bytes: Uint8Array, expectedWidth: number, expectedHeight: number): void {
+function validatePngDimensions(bytes: Uint8Array, expectedWidth: number, expectedHeight: number, workspace = false): void {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   if (bytes.byteLength < 24 || signature.some((value, index) => bytes[index] !== value)) {
     throw new Error('Screenshot worker did not produce a valid PNG.');
@@ -325,7 +325,7 @@ function validatePngDimensions(bytes: Uint8Array, expectedWidth: number, expecte
     throw new Error(`Screenshot PNG dimensions ${width}x${height} do not match requested ${expectedWidth}x${expectedHeight}.`);
   }
   const colorType = bytes[25];
-  if (colorType !== 4 && colorType !== 6) {
+  if (colorType !== 4 && colorType !== 6 && !(workspace && colorType === 2)) {
     throw new Error('Screenshot PNG must contain an alpha channel.');
   }
 }
@@ -378,7 +378,7 @@ export class CortexLumeMcpRuntime {
 
   createServer(): McpServer {
     const server = new McpServer({ name: 'CortexLume', version: this.options.applicationVersion }, {
-      instructions: 'Read list_targets before searching or selecting a Quick Target. Use list_patch_library to inspect the nominal 30 mm presets accepted by plan_project. Use search_targets only to narrow the known catalog, and list_atlas_regions for anatomical targets. plan_project returns functional, robustness, specificity, and Harvard–Oxford anatomical summaries for three candidates without writing files. Broad distributed targets may recommend multiple patches. save_project writes a unique derived .cortexlume archive and never overwrites; release_plan releases an unused cached plan early. export_brainnet and export_atlasviewer validate an authorized project and write a unique headless export bundle under an authorized existing output directory; they never launch MATLAB or another application. capture_project_screenshot renders a deterministic preset or explicit camera in a hidden renderer and writes a unique transparent PNG; it is not a current-GUI-view capture. open_project starts a separate desktop window for human review.',
+      instructions: 'Read list_targets before searching or selecting a Quick Target. Use list_patch_library to inspect the nominal 30 mm presets accepted by plan_project. Use search_targets only to narrow the known catalog, and list_atlas_regions for anatomical targets. plan_project returns functional, robustness, specificity, and Harvard–Oxford anatomical summaries for three candidates without writing files. Broad distributed targets may recommend multiple patches. save_project writes a unique derived .cortexlume archive and never overwrites; release_plan releases an unused cached plan early. export_brainnet and export_atlasviewer validate an authorized project and write a unique headless export bundle under an authorized existing output directory; they never launch MATLAB or another application. capture_project_screenshot renders a deterministic preset or explicit camera in a hidden renderer and writes a unique transparent PNG; it is not a current-GUI-view capture. capture_workspace_screenshot returns an inline PNG of all three GUI panels from a saved project. open_project starts a separate desktop window for human review.',
     });
 
     server.registerTool('get_capabilities', {
@@ -407,6 +407,7 @@ export class CortexLumeMcpRuntime {
         defaults: { longChannelRangeMm: [25, 40], surfaceDistanceToleranceMm: 1.5, maximumScalpCortexGapMm: 40, kernelSigmaMm: 12, supportRadiusMm: DEFAULT_ADAPTIVE_KERNEL_SUPPORT_RADIUS_MM, transmissionDepthMm: 25, candidateCount: 3, overlapThresholdMm: 12 },
         quickTargetDiscovery: { firstTool: 'list_targets', thenTool: 'search_targets', catalogIsOffline: true },
         authorizedRoots: this.roots,
+        workspaceScreenshot: { tool: 'capture_workspace_screenshot', source: 'saved-project', inline: true },
         screenshots: {
           tool: 'capture_project_screenshot',
           transparent: true,
@@ -682,6 +683,39 @@ export class CortexLumeMcpRuntime {
       anatomicalCoverage: false,
       groundGrid: false,
     };
+    server.registerTool('capture_workspace_screenshot', {
+      title: 'Inspect the full CortexLume workspace',
+      description: 'Return an inline PNG of Optode Design, 3D Align and Info Panel together. Renders an authorized saved project in isolation at the default view. Offscreen scroll content and unsaved changes in live windows are excluded.',
+      inputSchema: {
+        projectPath: z.string().min(1),
+        width: z.number().int().min(1120).max(2048).default(1500),
+        height: z.number().int().min(720).max(2048).default(940),
+      },
+    }, async ({ projectPath, width, height }) => {
+      const resolved = await this.authorizedPath(projectPath, true);
+      const detailed = await this.readAuthorizedProject(resolved);
+      const surfaceOverlay = detailed.project.surfaceOverlay;
+      const temporaryPath = await this.authorizedPath(
+        path.join(path.dirname(resolved), '.' + randomUUID() + '.capture.png'), false,
+      );
+      const { pngBytes } = await this.renderScreenshot({
+        workspace: true, project: detailed.project, projectPath: resolved,
+        sourceProjectSha256: detailed.archiveProjectSha256, temporaryPath,
+        logicalWidth: width, logicalHeight: height, dpr: 1,
+        camera: resolveScreenshotCamera({ kind: 'preset', preset: 'gui-default' }),
+        layers: {
+          ...defaultScreenshotLayers, surfaceOverlay,
+          functionalMap: surfaceOverlay === 'functional-target',
+          anatomicalCoverage: surfaceOverlay.startsWith('coverage-'),
+        },
+      });
+      const result = toolResult({ projectPath: resolved, width, height, source: 'saved-project' });
+      return {
+        ...result,
+        content: [...result.content, { type: 'image' as const, mimeType: 'image/png', data: Buffer.from(pngBytes).toString('base64') }],
+      };
+    });
+
     server.registerTool('capture_project_screenshot', {
       title: 'Capture a transparent CortexLume project screenshot',
       description: 'Render a validated project in a hidden Electron scientific scene and write a unique transparent PNG. Camera state is an explicit preset or exact input; this tool never claims to capture a separate GUI window current view.',
@@ -787,45 +821,26 @@ export class CortexLumeMcpRuntime {
         path.join(outputParent, `.${path.basename(resolvedDestination)}.${randomUUID()}.capture.png`),
         false,
       );
-      let renderResult: McpScreenshotRenderResult;
-      let pngBytes: Uint8Array;
-      try {
-        renderResult = await this.options.captureProjectScreenshot({
-          project: {
-            ...detailed.project,
-            surfaceOverlay,
-            instances: layers.patches
-              ? detailed.project.instances
-              : detailed.project.instances.map((instance) => ({ ...instance, visible: false })),
-            digitizerSessions: layers.digitizer
-              ? detailed.project.digitizerSessions
-              : detailed.project.digitizerSessions.map((session) => ({ ...session, visible: false })),
-          },
-          projectPath: resolvedProjectPath,
-          sourceProjectSha256: detailed.archiveProjectSha256,
-          temporaryPath,
-          logicalWidth: width,
-          logicalHeight: height,
-          dpr,
-          camera,
-          layers,
-        });
-        const verifiedTemporaryPath = await this.authorizedPath(temporaryPath, true);
-        pngBytes = await stableReadRegularFile(
-          verifiedTemporaryPath,
-          MCP_SCREENSHOT_LIMITS.maximumPngBytes,
-          { label: 'Screenshot PNG' },
-        );
-        validatePngDimensions(pngBytes, physicalWidth, physicalHeight);
-        if (renderResult.width !== physicalWidth || renderResult.height !== physicalHeight) {
-          throw new Error('Screenshot worker metadata dimensions do not match the requested physical resolution.');
-        }
-        if (canonical(renderResult.camera) !== canonical(camera) || canonical(renderResult.layers) !== canonical(layers)) {
-          throw new Error('Screenshot worker metadata does not match the resolved camera and layer request.');
-        }
-      } finally {
-        await rm(temporaryPath, { force: true }).catch(() => undefined);
-      }
+      const { pngBytes, renderResult } = await this.renderScreenshot({
+        project: {
+          ...detailed.project,
+          surfaceOverlay,
+          instances: layers.patches
+            ? detailed.project.instances
+            : detailed.project.instances.map((instance) => ({ ...instance, visible: false })),
+          digitizerSessions: layers.digitizer
+            ? detailed.project.digitizerSessions
+            : detailed.project.digitizerSessions.map((session) => ({ ...session, visible: false })),
+        },
+        projectPath: resolvedProjectPath,
+        sourceProjectSha256: detailed.archiveProjectSha256,
+        temporaryPath,
+        logicalWidth: width,
+        logicalHeight: height,
+        dpr,
+        camera,
+        layers,
+      });
       const destination = await this.writeUniqueAuthorizedPng(resolvedDestination, pngBytes);
       return toolResult({
         path: destination,
@@ -860,6 +875,32 @@ export class CortexLumeMcpRuntime {
       return toolResult({ opened: true, path: resolved, separateProcess: true });
     });
     return server;
+  }
+
+  private async renderScreenshot(request: McpScreenshotRenderRequest) {
+    if (!this.options.captureProjectScreenshot) throw new Error('The CortexLume Electron screenshot worker is unavailable in this runtime.');
+    const { temporaryPath, camera, layers, logicalWidth, logicalHeight, dpr } = request;
+    const physicalWidth = Math.round(logicalWidth * dpr);
+    const physicalHeight = Math.round(logicalHeight * dpr);
+    try {
+      const renderResult = await this.options.captureProjectScreenshot(request);
+      const verifiedTemporaryPath = await this.authorizedPath(temporaryPath, true);
+      const pngBytes = await stableReadRegularFile(
+        verifiedTemporaryPath,
+        MCP_SCREENSHOT_LIMITS.maximumPngBytes,
+        { label: 'Screenshot PNG' },
+      );
+      validatePngDimensions(pngBytes, physicalWidth, physicalHeight, request.workspace);
+      if (renderResult.width !== physicalWidth || renderResult.height !== physicalHeight) {
+        throw new Error('Screenshot worker metadata dimensions do not match the requested physical resolution.');
+      }
+      if (canonical(renderResult.camera) !== canonical(camera) || canonical(renderResult.layers) !== canonical(layers)) {
+        throw new Error('Screenshot worker metadata does not match the resolved camera and layer request.');
+      }
+      return { pngBytes, renderResult };
+    } finally {
+      await rm(temporaryPath, { force: true }).catch(() => undefined);
+    }
   }
 
   private head(): Promise<LoadedHeadModel> {

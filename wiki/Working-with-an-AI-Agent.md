@@ -17,7 +17,7 @@ https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md
 
 The Agent Guide contains the client-specific MCP instructions. During setup, choose a dedicated project folder that CortexLume may read and write. The Agent should configure that folder as an authorized MCP root rather than requesting broad filesystem access.
 
-CortexLume MCP runs locally through stdio. It does not start an HTTP service or bind the workflow to a particular model provider. Planning, inspection, and downstream export tools do not open a window. The screenshot tool starts one isolated hidden Electron renderer for the requested capture, closes it when the PNG is complete, and never writes renderer diagnostics to MCP stdout.
+CortexLume MCP runs locally through stdio. It does not start an HTTP service or bind the workflow to a particular model provider. Planning, inspection, and downstream export tools do not open a window. Each screenshot tool starts one isolated hidden Electron renderer for the requested capture, closes it when the PNG is complete, and never writes renderer diagnostics to MCP stdout.
 
 ## Ask for a layout
 
@@ -56,6 +56,12 @@ and save a new project without overwriting any existing file.
 ```
 
 The NIfTI file and output location must both be inside an authorized MCP root.
+
+### Inspect the workspace
+
+Call `capture_workspace_screenshot` with the saved `projectPath` under an authorized writable root. The agent receives an inline PNG showing Optode Design, 3D Align and Info Panel together. The default viewport is 1500 × 940. Optional `width` (1120–2048) and `height` (720–2048) control the viewport. A taller viewport shows more of the side panels.
+
+The tool renders the saved project in a fresh hidden window. It excludes unsaved edits, live camera changes, content below the scroll area and other desktop windows. Temporary capture files are removed after rendering.
 
 ### Visual-check screenshot example
 

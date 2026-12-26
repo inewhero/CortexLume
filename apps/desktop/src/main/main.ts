@@ -77,6 +77,7 @@ const mcpCaptureWorkerPath = process.argv.find((argument) => argument.startsWith
 const mcpCaptureProjectSha256 = process.argv.find((argument) => argument.startsWith('--mcp-capture-project-sha256='))
   ?.slice('--mcp-capture-project-sha256='.length) ?? null;
 const mcpCaptureMode = mcpCaptureWorkerPath !== null;
+const workspaceCapture = mcpCaptureMode && process.argv.includes('--mcp-workspace');
 const squirrelFirstRun = process.argv.includes('--squirrel-firstrun');
 const squirrelUninstall = process.platform === 'win32' && process.argv.includes('--squirrel-uninstall');
 const uninstallMode = process.platform === 'win32' && process.argv.includes('--uninstall-cortexlume');
@@ -183,6 +184,7 @@ async function createWindow(): Promise<void> {
     backgroundColor: '#0a0d12',
     ...resolveWindowIcon(process.platform, app.isPackaged, app.getAppPath(), process.resourcesPath),
     frame: false,
+    enableLargerThanScreen: workspaceCapture,
     show: !app.isPackaged && !headlessSmokeTest && !mcpCaptureMode,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -650,6 +652,7 @@ function registerIpc(): void {
 
   if (mcpCaptureRequest) {
     trustedHandle('screenshot:mcp-worker-request', z.tuple([]), async () => ({
+      workspace: workspaceCapture,
       logicalWidth: mcpCaptureRequest!.logicalWidth,
       logicalHeight: mcpCaptureRequest!.logicalHeight,
       dpr: mcpCaptureRequest!.dpr,
@@ -672,6 +675,20 @@ function registerIpc(): void {
       functionalMap: z.boolean(), patches: z.boolean(), digitizer: z.boolean(),
       anatomicalCoverage: z.boolean(), groundGrid: z.literal(false),
     }).strict();
+    if (workspaceCapture) {
+      trustedHandle('screenshot:mcp-workspace-ready', z.tuple([]), async () => {
+        const request = mcpCaptureRequest!;
+        const image = await mainWindow!.webContents.capturePage();
+        if (image.isEmpty()) throw new Error('Workspace capture returned an empty image.');
+        const { width, height } = image.getSize();
+        await completeMcpCaptureWorker({ ...request, workspace: true }, {
+          width, height, camera: request.camera, layers: request.layers,
+          pngBase64: image.toPNG().toString('base64'),
+        }, mcpCaptureAuthorizedRoots);
+        setImmediate(() => app.exit(0));
+        return { accepted: true };
+      }, { maxPayloadBytes: IPC_SMALL_MAX_PAYLOAD_BYTES });
+    }
     trustedHandle('screenshot:mcp-worker-complete', z.tuple([z.object({
       pngBase64: z.string().min(1).max(24 * 1024 * 1024),
       width: z.number().int().min(1).max(3072),
@@ -679,6 +696,7 @@ function registerIpc(): void {
       camera: workerCameraSchema,
       layers: workerLayersSchema,
     }).strict()]), async (_event, [completion]: [McpScreenshotWorkerCompletion]) => {
+      if (workspaceCapture) throw new Error('Expected workspace capture.');
       await completeMcpCaptureWorker(mcpCaptureRequest!, completion, mcpCaptureAuthorizedRoots);
       setImmediate(() => app.exit(0));
       return { accepted: true };
@@ -1050,7 +1068,8 @@ if (!squirrelStartupHandled) app.whenReady().then(async () => {
         mcpCaptureProjectSha256,
       );
       registerIpc();
-      void startScienceSidecar().catch((error) => console.error('Science sidecar unavailable:', error));
+      // A capture only needs the science service for requested analysis.
+      // ScienceClient starts on demand when the renderer requests it.
       await createWindow();
     } catch (error) {
       console.error(`MCP screenshot worker failed: ${error instanceof Error ? error.message : String(error)}`);

@@ -65,7 +65,7 @@ export function App() {
       if (!active || !opened) return;
       loadProject(opened.project);
       setProjectPath(opened.path);
-      setToast(`Loaded ${opened.project.name}.`);
+      if (!window.cortexlumeMcpScreenshot) setToast(`Loaded ${opened.project.name}.`);
     }).catch((error) => {
       if (active) setToast(`Open error: ${error instanceof Error ? error.message : String(error)}`);
     });
@@ -77,7 +77,7 @@ export function App() {
     let checking = false;
     const check = () => {
       const startup = window.cortexlume?.startup;
-      if (!startup || !navigator.onLine || checking) return;
+      if (window.cortexlumeMcpScreenshot || !startup || !navigator.onLine || checking) return;
       checking = true;
       void startup.checkUpdate()
         .then((update) => {

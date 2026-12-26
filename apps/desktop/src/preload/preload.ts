@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('cortexlume', api);
 
 if (process.env.CORTEXLUME_MCP_CAPTURE_WORKER === '1') {
   contextBridge.exposeInMainWorld('cortexlumeMcpScreenshot', {
+    workspaceReady: () => ipcRenderer.invoke('screenshot:mcp-workspace-ready'),
     request: () => ipcRenderer.invoke('screenshot:mcp-worker-request'),
     complete: (completion: McpScreenshotWorkerCompletion) =>
       ipcRenderer.invoke('screenshot:mcp-worker-complete', completion),

@@ -33,6 +33,7 @@ export interface McpScreenshotLayerState {
 }
 
 export interface McpScreenshotRenderRequest {
+  workspace?: boolean;
   project: CortexLumeProject;
   projectPath: string;
   sourceProjectSha256: string;
