@@ -30,7 +30,7 @@ const ANATOMY_LAYERS: Array<{ key: keyof AnatomyVisibility; label: string; code:
 ];
 
 function ProbabilityList({ values }: { values: Array<{ label: string; probability: number }> }) {
-  if (values.length === 0) return <div className="empty-probability">NO ATLAS LABEL AT THIS VOXEL</div>;
+  if (values.length === 0) return <div className="empty-probability">No atlas label</div>;
   return <div className="probability-list">{values.map((value) => (
     <div key={value.label}>
       <span>{value.label}</span><strong>{Math.round(value.probability * 100)}%</strong>
@@ -63,6 +63,7 @@ export function Inspector() {
   const instance = project.instances.find((item) => item.id === selectedInstanceId);
   const layout = project.layouts.find((item) => item.id === instance?.definitionId);
   const optode = layout?.optodes.find((item) => item.id === selectedHeadOptodeId);
+  const byId = useMemo(() => new Map(layout?.optodes.map(o => [o.id, o])), [layout]);
   const pair = layout?.pairs.find((item) => item.id === selectedHeadPairId);
   const positions = useMemo(() => surfaceVerified && layout && instance
     ? fittedOptodePositions(layout, instance)
@@ -91,11 +92,11 @@ export function Inspector() {
   const cortical = channelPath?.corticalContact ?? (scalp ? projectToCorticalContact(scalp) : undefined);
   const depthControl = (
     <label className="parameter-field projection-depth">
-      <span>{pair ? (overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE') : 'AUTO DEPTH CAP'}</span>
+      <span>{pair ? (overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE') : 'PROJECTION DEPTH'}</span>
       <div>
         <input
           type="range"
-          aria-label={pair ? 'Channel depth in millimetres' : 'Depth limit in millimetres'}
+          aria-label={pair ? 'Channel depth in millimetres' : 'Projection depth in millimetres'}
           min="1"
           max="40"
           step="1"
@@ -460,7 +461,7 @@ export function Inspector() {
         <div className="control-block-title"><span>SELECTION</span></div>
         {instance && !optode && !pair && (
           <dl>
-            <dt>INSTANCE</dt><dd>{layout?.name ?? '—'}</dd>
+            <dt>INSTANCE</dt><dd className="instance-name">{layout?.name ?? '—'}</dd>
             <dt>ANCHOR MNI</dt><dd>{formatRas(instance.anchorRasMm)}</dd>
             <dt>EDIT MODE</dt><dd>{instanceEditMode === 'group' ? 'PATCH' : 'SINGLE'}</dd>
           </dl>
@@ -473,8 +474,8 @@ export function Inspector() {
             </div>
             <dl>
               <dt>SCALP MNI</dt><dd>{formatRas(scalpMni)}</dd>
-              <dt>CORTICAL CONTACT MNI</dt><dd>{formatRas(cortical)}</dd>
-              <dt>ATLAS PROBABILITY</dt><dd><ProbabilityList values={corticalRegions} /></dd>
+              <dt>CORTEX MNI</dt><dd>{formatRas(cortical)}</dd>
+              <dt className="atlas-title">ATLAS PROBABILITY</dt><dd className="atlas-values"><ProbabilityList values={corticalRegions} /></dd>
             </dl>
             {override && <button className="wide" onClick={() => resetInstanceOverride(instance.id, optode.id)}>RESET LOCAL OFFSET</button>}
           </>
@@ -482,36 +483,35 @@ export function Inspector() {
         {instance && pair && (
           <>
             <div className="selection-heading channel-selection-heading">
-              <i>CH</i>
+              <i aria-hidden="true" />
               <div><strong>CH{pair.channelNumber ?? '—'}</strong><span>CHANNEL</span></div>
             </div>
             <dl>
               <dt>SCALP MNI</dt><dd>{formatRas(scalpMni)}</dd>
-              <dt>CORTICAL CONTACT MNI</dt><dd>{formatRas(cortical)}</dd>
-              <dt>DEPTH TARGET MNI</dt><dd>{formatRas(depthTarget)}</dd>
-              <dt>ATLAS PROBABILITY</dt><dd><ProbabilityList values={corticalRegions} /></dd>
+              <dt>CORTEX MNI</dt><dd>{formatRas(cortical)}</dd>
+              <dt>TARGET MNI</dt><dd>{formatRas(depthTarget)}</dd>
+              <dt>OPTODE PAIR</dt><dd>{byId.get(pair.sourceId)?.label}—{byId.get(pair.detectorId)?.label}</dd>
+              {channelPath && <>
+                <dt>S–D DISTANCE</dt><dd>{channelPath.kernel.sourceDetectorDistanceMm.toFixed(1)} mm</dd>
+                <dt>SCALP–CORTEX</dt><dd>{channelPath.kernel.scalpCortexGapMm.toFixed(1)} mm</dd>
+              </>}
+              <dt className="atlas-title">ATLAS PROBABILITY</dt><dd className="atlas-values"><ProbabilityList values={corticalRegions} /></dd>
             </dl>
             {depthControl}
-            {pair && instance && overrideDepthMm != null && <button
+            {overrideDepthMm != null && <button className="wide depth-reset"
               onClick={() => setPairDepthOverride(instance.id, pair.id, null)}
             >USE AUTO DEPTH</button>}
-            {channelPath && <div className="empty-probability">
-              S–D {channelPath.kernel.sourceDetectorDistanceMm.toFixed(1)} mm · scalp–cortex {channelPath.kernel.scalpCortexGapMm.toFixed(1)} mm
-            </div>}
           </>
         )}
       </section>}
 
-      {layout && (optode || pair) && (
+      {layout && optode && (
         <section className="control-block pair-list-panel">
           <div className="control-block-title"><span>CONNECTED CHANNELS</span></div>
           <div className="pair-list">
             {layout.pairs
-              .filter((item) => selectedHeadPairId
-                ? item.id === selectedHeadPairId
-                : !selectedHeadOptodeId || item.sourceId === selectedHeadOptodeId || item.detectorId === selectedHeadOptodeId)
+              .filter((item) => item.sourceId === optode.id || item.detectorId === optode.id)
               .map((pair) => {
-                const byId = new Map(layout.optodes.map((item) => [item.id, item]));
                 const source = positions.get(pair.sourceId);
                 const detector = positions.get(pair.detectorId);
                 const realizedDistance = source && detector ? distance3(source, detector) : pair.nominalDistanceMm;
