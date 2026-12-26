@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProjectStore } from '../store/projectStore';
+import { channelLabelFractions, throughOptodes } from '../lib/channelDrawing';
 import { LayoutEditor, useEditorGrid } from './LayoutEditor';
 
 const canvas = vi.hoisted(() => ({
@@ -118,6 +119,34 @@ describe('LayoutEditor', () => {
     render(<LayoutEditor />);
     expect(screen.getByLabelText('SNAP GRID')).toHaveValue('Hexagonal');
     expect(screen.getByLabelText('SPACING MM')).toHaveValue(6.5);
+  });
+
+  it('warns about through-lines without removing valid 25–60 mm channels', () => {
+    const state = useProjectStore.getState();
+    state.addOptode('source', [-60, 60]);
+    state.addOptode('detector', [-30, 60]);
+    render(<LayoutEditor />);
+    fireEvent.change(screen.getByLabelText('MAX'), { target: { value: '60' } });
+    fireEvent.click(screen.getByText('Solve Channel'));
+    const layout = useProjectStore.getState().project.layouts[0]!;
+    const nodes = new Map(layout.optodes.map(o => [o.id, o]));
+    expect(layout.pairs).toHaveLength(28);
+    const through = throughOptodes(layout);
+    expect(through.map(p => [nodes.get(p.sourceId)!.label, nodes.get(p.detectorId)!.label])).toEqual([['S9', 'D1'], ['S3', 'D8']]);
+    const fractions = channelLabelFractions(layout);
+    const labels = layout.pairs.map(p => {
+      const a = nodes.get(p.sourceId)!;
+      const b = nodes.get(p.detectorId)!;
+      expect([a.type, b.type]).toEqual(['source', 'detector']);
+      const t = fractions.get(p.id) ?? 0.5;
+      return a.uvMm.map((v, i) => v + t * (b.uvMm[i]! - v)).join(',');
+    });
+    expect(new Set(labels).size).toBe(28);
+    expect(useProjectStore.getState().toast).toBe('Check overlapping channels · CH5, CH7');
+    expect(screen.getByText('Place in 3D')).toBeEnabled();
+    fireEvent.click(screen.getByText('25–40'));
+    fireEvent.click(screen.getByText('Solve Channel'));
+    expect(useProjectStore.getState().toast).toBeNull();
   });
 
   it('pairs the triangular ring locally, while preserving explicit distance bands and square defaults', () => {

@@ -11,6 +11,7 @@ import {
   screenFromUv,
   uvFromScreen,
 } from '../lib/editorGrid';
+import { channelLabelFractions, throughOptodes } from '../lib/channelDrawing';
 import { placeIn3D, usePlacement } from '../store/targetPlacement';
 import { useProjectStore } from '../store/projectStore';
 
@@ -60,6 +61,9 @@ export function LayoutEditor() {
   } = useProjectStore();
   const layout = project.layouts.find((item) => item.id === activeLayoutId);
   const optodeRadiusMm = project.projectionSettings.optodeRadiusMm ?? 3.6;
+  const through = useMemo(() => layout ? throughOptodes(layout) : [], [layout]);
+  const fractions = useMemo(() => layout ? channelLabelFractions(layout, through) : new Map<string, number>(), [layout, through]);
+  const throughIds = useMemo(() => new Set(through.map(pair => pair.id)), [through]);
   const byId = useMemo(() => new Map(layout?.optodes.map((optode) => [optode.id, optode]) ?? []), [layout]);
 
   const nearestMm = useMemo(() => {
@@ -151,9 +155,18 @@ export function LayoutEditor() {
     else generatePairs();
     fitPatch();
     const state = useProjectStore.getState();
-    if (!state.project.layouts.find(item => item.id === activeLayoutId)?.pairs.length) {
+    const solved = state.project.layouts.find(item => item.id === activeLayoutId);
+    if (!solved?.pairs.length) {
       setChannelSolverExpanded(true);
       state.setToast('No matching source–detector pairs.');
+      return;
+    }
+    const overlaps = throughOptodes(solved);
+    if (overlaps.length) {
+      const names = overlaps.map(pair => 'CH' + pair.channelNumber).join(', ');
+      state.setToast('Check overlapping channels · ' + names);
+    } else if (state.toast?.startsWith('Check overlapping channels · ')) {
+      state.setToast(null);
     }
   };
   const maxU = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[0] - focusUv[0]) + layout.gridSpacingMm));
@@ -167,6 +180,10 @@ export function LayoutEditor() {
   const toScreen = (uv: Vec2): Vec2 => {
     const [x, y] = screenFromUv(uv, width, height, scale);
     return [x + pan[0], y + pan[1]];
+  };
+  const labelAt = (id: string, a: Vec2, b: Vec2): Vec2 => {
+    const t = fractions.get(id) ?? 0.5;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   };
   const gridLines = [];
   if (mode === 'Square') {
@@ -335,6 +352,11 @@ export function LayoutEditor() {
               if (!source || !detector) return null;
               const a = toScreen(source.uvMm);
               const b = toScreen(detector.uvMm);
+              const overlapping = throughIds.has(pair.id);
+              const compactLabel = fractions.has(pair.id) && (pair.channelNumber ?? 0) < 10;
+              const halfWidth = compactLabel ? 6 : 10;
+              const halfHeight = compactLabel ? 5.5 : 7;
+              const [labelX, labelY] = labelAt(pair.id, a, b);
               const showNumber = Math.hypot(a[0] - b[0], a[1] - b[1]) >= 44;
               return (
                 <Group key={pair.id} onClick={event => {
@@ -343,15 +365,17 @@ export function LayoutEditor() {
                   setEditingPairId(pair.id);
                   setEditingChannel(String(pair.channelNumber ?? ''));
                 }}>
-                  <Line listening={false} points={[...a, ...b]} stroke={pair.shortChannel ? '#c85c33' : '#78828a'} strokeWidth={1.4} opacity={0.92} />
+                  <Line listening={false} points={[...a, ...b]}
+                    stroke={overlapping ? '#a4aaa9' : pair.shortChannel ? '#c85c33' : '#667277'}
+                    dash={overlapping ? [5, 4] : []} strokeWidth={overlapping ? 2.6 : 1.4} opacity={0.92} />
                   {showNumber && <Rect
-                    x={(a[0] + b[0]) / 2 - 10} y={(a[1] + b[1]) / 2 - 7}
-                    width={20} height={14} fill="#eef0ed" stroke="#7c858a" strokeWidth={0.7}
+                    x={labelX - halfWidth} y={labelY - halfHeight}
+                    width={2 * halfWidth} height={2 * halfHeight} fill={overlapping ? '#d3d7d6' : '#eef0ed'} stroke="#7c858a" strokeWidth={0.7}
                   />}
                   {showNumber && <Text
-                    x={(a[0] + b[0]) / 2 - 10}
-                    y={(a[1] + b[1]) / 2 - 7}
-                    width={20} height={14} align="center" verticalAlign="middle"
+                    x={labelX - halfWidth}
+                    y={labelY - halfHeight}
+                    width={2 * halfWidth} height={2 * halfHeight} align="center" verticalAlign="middle"
                     text={`${pair.channelNumber ?? '—'}`}
                     fill="#3f484e"
                     fontStyle="bold"
@@ -424,13 +448,14 @@ export function LayoutEditor() {
           if (!pair || !source || !detector) return null;
           const a = toScreen(source.uvMm);
           const b = toScreen(detector.uvMm);
+          const [labelX, labelY] = labelAt(pair.id, a, b);
           const commit = () => {
             updatePairChannelNumber(pair.id, Number(editingChannel) || 1);
             setEditingPairId(null);
           };
           return <input
             className="canvas-channel-input" autoFocus type="number" min={1}
-            style={{ left: (a[0] + b[0]) / 2 - 20, top: (a[1] + b[1]) / 2 - 11 }}
+            style={{ left: labelX - 20, top: labelY - 11 }}
             value={editingChannel} onChange={(event) => setEditingChannel(event.target.value)}
             onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') setEditingPairId(null); }}
           />;
