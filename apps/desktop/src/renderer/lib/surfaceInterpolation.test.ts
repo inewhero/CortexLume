@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { interpolateSurfaceLabels, interpolateSurfaceValues } from './surfaceInterpolation';
+import { surfaceGraphJob, getSurfaceGraph, interpolateSurfaceLabels, interpolateSurfaceValues } from './surfaceInterpolation';
 
 function indexedGeometry(positions: number[], indices: number[]) {
   const geometry = new THREE.BufferGeometry();
@@ -10,6 +10,16 @@ function indexedGeometry(positions: number[], indices: number[]) {
 }
 
 describe('surface interpolation', () => {
+  it('resumes precomputation when the first overlay needs the graph', () => {
+    const geometry = indexedGeometry([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
+    const background = surfaceGraphJob(geometry).warm();
+    expect(background.next().done).toBe(false);
+    const graph = getSurfaceGraph(geometry);
+    expect([...graph.offsets]).toEqual([0, 2, 4, 6]);
+    expect(background.next().value).toBe(graph);
+    expect(getSurfaceGraph(geometry)).toBe(graph);
+  });
+
   it('fills a zero-valued island through mesh-edge neighbors', () => {
     const geometry = indexedGeometry([
       0, 0, 0,

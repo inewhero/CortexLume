@@ -15,13 +15,40 @@ export interface SurfaceInterpolationOptions {
   validityMask?: Uint8Array;
 }
 
-const graphCache = new WeakMap<THREE.BufferGeometry, SurfaceGraph>();
+// Foreground rendering can finish a partially warmed job, and the next
+// background slice will observe the same complete result.
+export class SurfaceJob<T> {
+  private step: IteratorResult<void, T> = { done: false, value: undefined };
+
+  constructor(private readonly work: Generator<void, T>) {}
+
+  *warm(): Generator<void, T> {
+    while (!this.step.done) {
+      this.step = this.work.next();
+      if (!this.step.done) yield;
+    }
+    return this.step.value;
+  }
+
+  finish(): T {
+    while (!this.step.done) this.step = this.work.next();
+    return this.step.value;
+  }
+}
+
+const graphCache = new WeakMap<THREE.BufferGeometry, SurfaceJob<SurfaceGraph>>();
+
+export function surfaceGraphJob(geometry: THREE.BufferGeometry) {
+  let job = graphCache.get(geometry);
+  if (!job) {
+    job = new SurfaceJob(buildSurfaceGraph(geometry));
+    graphCache.set(geometry, job);
+  }
+  return job;
+}
 
 /** Build a weighted adjacency graph strictly from mesh edges. */
-export function getSurfaceGraph(geometry: THREE.BufferGeometry): SurfaceGraph {
-  const cached = graphCache.get(geometry);
-  if (cached) return cached;
-
+function* buildSurfaceGraph(geometry: THREE.BufferGeometry): Generator<void, SurfaceGraph> {
   const positions = geometry.getAttribute('position');
   const index = geometry.getIndex();
   const triangleIndices = index?.array;
@@ -30,6 +57,7 @@ export function getSurfaceGraph(geometry: THREE.BufferGeometry): SurfaceGraph {
 
   if (triangleIndices) {
     for (let offset = 0; offset + 2 < triangleIndices.length; offset += 3) {
+      if (offset % 12288 === 0) yield;
       const a = triangleIndices[offset]!;
       const b = triangleIndices[offset + 1]!;
       const c = triangleIndices[offset + 2]!;
@@ -59,6 +87,7 @@ export function getSurfaceGraph(geometry: THREE.BufferGeometry): SurfaceGraph {
 
   if (triangleIndices) {
     for (let offset = 0; offset + 2 < triangleIndices.length; offset += 3) {
+      if (offset % 12288 === 0) yield;
       const a = triangleIndices[offset]!;
       const b = triangleIndices[offset + 1]!;
       const c = triangleIndices[offset + 2]!;
@@ -68,9 +97,11 @@ export function getSurfaceGraph(geometry: THREE.BufferGeometry): SurfaceGraph {
     }
   }
 
-  const graph = { offsets, neighbors, weights: edgeWeights };
-  graphCache.set(geometry, graph);
-  return graph;
+  return { offsets, neighbors, weights: edgeWeights };
+}
+
+export function getSurfaceGraph(geometry: THREE.BufferGeometry): SurfaceGraph {
+  return surfaceGraphJob(geometry).finish();
 }
 
 /**

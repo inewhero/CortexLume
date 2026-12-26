@@ -29,7 +29,7 @@ import {
   threeFromRas,
 } from '../lib/geometry';
 import { AnatomyCompositor } from './AnatomyCompositor';
-import { getSurfaceGraph, interpolateSurfaceLabels, interpolateSurfaceValues } from '../lib/surfaceInterpolation';
+import { SurfaceJob, surfaceGraphJob, interpolateSurfaceLabels, interpolateSurfaceValues } from '../lib/surfaceInterpolation';
 import {
   anatomicalCoverageRegionColors,
   anatomicalCoverageRequestKey,
@@ -270,7 +270,7 @@ const coverageFragmentShader = `
 
 const scientificVertexMapCache = new WeakMap<
   THREE.BufferGeometry,
-  WeakMap<THREE.BufferGeometry, ScientificVertexMap>
+  WeakMap<THREE.BufferGeometry, SurfaceJob<ScientificVertexMap>>
 >();
 
 interface ScientificVertexMap {
@@ -285,8 +285,31 @@ interface ScientificVertexMap {
 const MAX_TARGET_TRANSFER_DISTANCE_MM = 12;
 const INTERIOR_OUTWARD_TOLERANCE_MM = 0.5;
 
-function vertexCellKey(x: number, y: number, z: number, cellSize: number) {
-  return `${Math.floor(x / cellSize)},${Math.floor(y / cellSize)},${Math.floor(z / cellSize)}`;
+// Pack the small integer cell coordinates of the head mesh without allocating
+// strings for every shell lookup. Keep out-of-range coordinates distinct.
+function vertexCellKey(x: number, y: number, z: number) {
+  if (Math.abs(x) > 1023 || Math.abs(y) > 1023 || Math.abs(z) > 1023) return [x, y, z].join(',');
+  return (x * 2048 + y) * 2048 + z;
+}
+
+function vertexMapJob(
+  scientific: THREE.BufferGeometry, display: THREE.BufferGeometry, bvh: MeshBVH, interior: boolean,
+) {
+  let cache = scientificVertexMapCache.get(scientific);
+  if (!cache) {
+    cache = new WeakMap();
+    scientificVertexMapCache.set(scientific, cache);
+  }
+  let job = cache.get(display);
+  if (!job) {
+    job = new SurfaceJob(buildVertexMap(scientific, display, bvh, interior));
+    cache.set(display, job);
+  }
+  return job;
+}
+
+function nearestScientificVertexMap(...args: Parameters<typeof vertexMapJob>) {
+  return vertexMapJob(...args).finish();
 }
 
 /**
@@ -296,27 +319,24 @@ function vertexCellKey(x: number, y: number, z: number, cellSize: number) {
  * the scientific mesh topology. This keeps the heatmap coincident with the
  * selected GM/WM surface and preserves the official value correspondence.
  */
-function nearestScientificVertexMap(
+function* buildVertexMap(
   scientificGeometry: THREE.BufferGeometry,
   displayGeometry: THREE.BufferGeometry,
   scientificBvh: MeshBVH,
   includeInteriorValidity: boolean,
 ) {
-  let displayCache = scientificVertexMapCache.get(scientificGeometry);
-  if (!displayCache) {
-    displayCache = new WeakMap<THREE.BufferGeometry, ScientificVertexMap>();
-    scientificVertexMapCache.set(scientificGeometry, displayCache);
-  }
-  const cached = displayCache.get(displayGeometry);
-  if (cached) return cached;
-
   const scientific = scientificGeometry.getAttribute('position');
   const display = displayGeometry.getAttribute('position');
   const cellSize = 6;
-  const buckets = new Map<string, number[]>();
+  const buckets = new Map<number | string, number[]>();
 
   for (let index = 0; index < scientific.count; index += 1) {
-    const key = vertexCellKey(scientific.getX(index), scientific.getY(index), scientific.getZ(index), cellSize);
+    if (index % 2048 === 0) yield;
+    const key = vertexCellKey(
+      Math.floor(scientific.getX(index) / cellSize),
+      Math.floor(scientific.getY(index) / cellSize),
+      Math.floor(scientific.getZ(index) / cellSize),
+    );
     const bucket = buckets.get(key);
     if (bucket) bucket.push(index);
     else buckets.set(key, [index]);
@@ -333,6 +353,7 @@ function nearestScientificVertexMap(
   const faceNormal = new THREE.Vector3();
   const surfaceOffset = new THREE.Vector3();
   for (let displayIndex = 0; displayIndex < display.count; displayIndex += 1) {
+    if (displayIndex % 128 === 0) yield;
     const x = display.getX(displayIndex);
     const y = display.getY(displayIndex);
     const z = display.getZ(displayIndex);
@@ -349,7 +370,7 @@ function nearestScientificVertexMap(
         for (let dy = -shell; dy <= shell; dy += 1) {
           for (let dz = -shell; dz <= shell; dz += 1) {
             if (shell > 0 && Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== shell) continue;
-            const bucket = buckets.get(`${cellX + dx},${cellY + dy},${cellZ + dz}`);
+            const bucket = buckets.get(vertexCellKey(cellX + dx, cellY + dy, cellZ + dz));
             if (!bucket) continue;
             for (const scientificIndex of bucket) {
               const deltaX = x - scientific.getX(scientificIndex);
@@ -385,7 +406,6 @@ function nearestScientificVertexMap(
     }
   }
   const result = { indices: mapping, surfaceValidityMask, interiorValidityMask };
-  displayCache.set(displayGeometry, result);
   return result;
 }
 
@@ -656,14 +676,22 @@ function AnatomicalHead({ landmarks, onReady, onBlank }: {
   ), [Boolean(coverageActive), Boolean(functionalTarget), scientificBrainBvh, scientificBrainGeometry, visibility.whiteMatter, whiteGeometry]);
 
   useEffect(() => {
-    const warmMappings = () => {
-      nearestScientificVertexMap(scientificBrainGeometry, grayGeometry, scientificBrainBvh, false);
-      nearestScientificVertexMap(scientificBrainGeometry, whiteGeometry, scientificBrainBvh, true);
-      getSurfaceGraph(grayGeometry);
-      getSurfaceGraph(whiteGeometry);
+    function* warmMappings() {
+      yield* vertexMapJob(scientificBrainGeometry, grayGeometry, scientificBrainBvh, false).warm();
+      yield* surfaceGraphJob(grayGeometry).warm();
+      yield* vertexMapJob(scientificBrainGeometry, whiteGeometry, scientificBrainBvh, true).warm();
+      yield* surfaceGraphJob(whiteGeometry).warm();
+    }
+    const work = warmMappings();
+    const advance = () => {
+      const end = performance.now() + 5;
+      do {
+        if (work.next().done) return;
+      } while (performance.now() < end);
+      timer = window.setTimeout(advance, 4);
     };
-    const requestId = window.requestIdleCallback(warmMappings, { timeout: 1200 });
-    return () => window.cancelIdleCallback(requestId);
+    let timer = window.setTimeout(advance, 0);
+    return () => window.clearTimeout(timer);
   }, [grayGeometry, scientificBrainBvh, scientificBrainGeometry, whiteGeometry]);
 
   useEffect(() => {
