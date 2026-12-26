@@ -46,7 +46,7 @@ export function Inspector() {
   const [fivePointTargets, setFivePointTargets] = useState<Record<FivePointLabel, Vec3> | null>(null);
   const {
     project, projectPath,
-    selectedInstanceId, selectedHeadOptodeId, selectedHeadPairId,
+    selectedInstanceId, selectedHeadOptodeId, selectedHeadPairId, instanceEditMode,
     newProject, loadProject, setProjectPath, setProjectName, setToast,
     projectOperation, setProjectOperation,
     setProjectionMode, resetInstanceOverride,
@@ -87,9 +87,31 @@ export function Inspector() {
   const transmissionDepthMm = pair
     ? channelPath?.kernel.effectiveDepthMm ?? overrideDepthMm ?? maximumDepthMm
     : maximumDepthMm;
-  const atlasPathKey = JSON.stringify(channelPath?.points ?? null);
-  // Atlas labels sample the centerline; adaptive spatial coverage is computed separately.
+  // Inspect the displayed cortical contact. Coverage and path exports use separate metrics.
   const cortical = channelPath?.corticalContact ?? (scalp ? projectToCorticalContact(scalp) : undefined);
+  const depthControl = (
+    <label className="parameter-field projection-depth">
+      <span>{pair ? (overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE') : 'AUTO DEPTH CAP'}</span>
+      <div>
+        <input
+          type="range"
+          aria-label={pair ? 'Channel depth in millimetres' : 'Depth limit in millimetres'}
+          min="1"
+          max="40"
+          step="1"
+          value={transmissionDepthMm}
+          onInput={(event) => {
+            const depthMm = Number(event.currentTarget.value);
+            updateTransmissionDepth(instance?.id ?? null, pair?.id ?? null, depthMm, {
+              setDefaultDepth,
+              setPairDepthOverride,
+            });
+          }}
+        />
+        <code>{Number(transmissionDepthMm.toFixed(1))} mm</code>
+      </div>
+    </label>
+  );
   const depthTarget = channelPath?.target;
   const scalpMni = scalp ? projectScalpSphereCenter(scalp, radiusMm) : undefined;
   const override = instance?.overrides.find((item) => item.optodeId === selectedHeadOptodeId);
@@ -145,16 +167,7 @@ export function Inspector() {
     let current = true;
     setCorticalRegions([]);
     if (!cortical || !window.cortexlume) return () => { current = false; };
-    const lookup = channelPath
-      ? window.cortexlume.science.atlasLookupPath(
-          channelPath.points,
-          project.projectionSettings.atlasProbabilityThreshold,
-        )
-      : window.cortexlume.science.atlasLookup(
-          cortical,
-          project.projectionSettings.atlasProbabilityThreshold,
-        );
-    void lookup
+    void window.cortexlume.science.atlasLookup(cortical, project.projectionSettings.atlasProbabilityThreshold)
       .then((values) => {
         if (current) setCorticalRegions(values.map((value) => ({ label: value.labelEn, probability: value.probability })));
       })
@@ -162,7 +175,7 @@ export function Inspector() {
         if (current) setCorticalRegions([]);
       });
     return () => { current = false; };
-  }, [cortical?.[0], cortical?.[1], cortical?.[2], pair?.id, atlasPathKey, project.projectionSettings.atlasProbabilityThreshold]);
+  }, [cortical?.[0], cortical?.[1], cortical?.[2], pair?.id, project.projectionSettings.atlasProbabilityThreshold]);
 
 
   const openProject = async () => {
@@ -390,34 +403,6 @@ export function Inspector() {
           <button className={project.projectionSettings.mode === 'scalp' ? 'active' : ''} onClick={() => setProjectionMode('scalp')}>SCALP</button>
           <button className={project.projectionSettings.mode === 'cortex' ? 'active' : ''} onClick={() => setProjectionMode('cortex')}>CORTEX</button>
         </div>
-        <label className="parameter-field projection-depth">
-          {pair && <span>{overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE'}</span>}
-          <div>
-            <input
-              type="range"
-              aria-label={pair ? 'Channel depth in millimetres' : 'Depth limit in millimetres'}
-              min="1"
-              max="40"
-              step="1"
-              value={transmissionDepthMm}
-              onInput={(event) => {
-                const depthMm = Number(event.currentTarget.value);
-                updateTransmissionDepth(instance?.id ?? null, pair?.id ?? null, depthMm, {
-                  setDefaultDepth,
-                  setPairDepthOverride,
-                });
-              }}
-            />
-            <code>{Number(transmissionDepthMm.toFixed(1))} mm</code>
-          </div>
-        </label>
-        {pair && instance && overrideDepthMm != null && <button
-          onClick={() => setPairDepthOverride(instance.id, pair.id, null)}
-        >USE AUTO DEPTH</button>}
-        {channelPath && <div className="empty-probability">
-          S–D {channelPath.kernel.sourceDetectorDistanceMm.toFixed(1)} mm · scalp–cortex {channelPath.kernel.scalpCortexGapMm.toFixed(1)} mm
-          <br />Geometric kernel · length / width / depth (σ): {channelPath.kernel.longitudinalSigmaMm.toFixed(1)} / {channelPath.kernel.lateralSigmaMm.toFixed(1)} / {channelPath.kernel.depthSigmaMm.toFixed(1)} mm
-        </div>}
       </section>
 
       <section className={`control-block anatomical-coverage-control ${visibleChannelCount === 0 ? 'is-disabled' : ''}`}>
@@ -466,6 +451,7 @@ export function Inspector() {
             </option>)}
           </select>
         )}
+        {anatomicalCoverageEnabled && !pair && depthControl}
         {anatomicalCoverageError && <p className="coverage-control-error">{anatomicalCoverageError}</p>}
       </section>
 
@@ -476,7 +462,7 @@ export function Inspector() {
           <dl>
             <dt>INSTANCE</dt><dd>{layout?.name ?? '—'}</dd>
             <dt>ANCHOR MNI</dt><dd>{formatRas(instance.anchorRasMm)}</dd>
-            <dt>EDIT MODE</dt><dd>{instance.locked ? 'PATCH' : 'OPTODES'}</dd>
+            <dt>EDIT MODE</dt><dd>{instanceEditMode === 'group' ? 'PATCH' : 'SINGLE'}</dd>
           </dl>
         )}
         {instance && optode && (
@@ -488,7 +474,7 @@ export function Inspector() {
             <dl>
               <dt>SCALP MNI</dt><dd>{formatRas(scalpMni)}</dd>
               <dt>CORTICAL CONTACT MNI</dt><dd>{formatRas(cortical)}</dd>
-              <dt>REFERENCE REGION</dt><dd><ProbabilityList values={corticalRegions} /></dd>
+              <dt>ATLAS PROBABILITY</dt><dd><ProbabilityList values={corticalRegions} /></dd>
             </dl>
             {override && <button className="wide" onClick={() => resetInstanceOverride(instance.id, optode.id)}>RESET LOCAL OFFSET</button>}
           </>
@@ -497,14 +483,21 @@ export function Inspector() {
           <>
             <div className="selection-heading channel-selection-heading">
               <i>CH</i>
-              <div><strong>CH{pair.channelNumber ?? '—'}</strong><span>CHANNEL · READ ONLY</span></div>
+              <div><strong>CH{pair.channelNumber ?? '—'}</strong><span>CHANNEL</span></div>
             </div>
             <dl>
               <dt>SCALP MNI</dt><dd>{formatRas(scalpMni)}</dd>
               <dt>CORTICAL CONTACT MNI</dt><dd>{formatRas(cortical)}</dd>
               <dt>DEPTH TARGET MNI</dt><dd>{formatRas(depthTarget)}</dd>
-              <dt>CENTERLINE REGIONS</dt><dd><ProbabilityList values={corticalRegions} /></dd>
+              <dt>ATLAS PROBABILITY</dt><dd><ProbabilityList values={corticalRegions} /></dd>
             </dl>
+            {depthControl}
+            {pair && instance && overrideDepthMm != null && <button
+              onClick={() => setPairDepthOverride(instance.id, pair.id, null)}
+            >USE AUTO DEPTH</button>}
+            {channelPath && <div className="empty-probability">
+              S–D {channelPath.kernel.sourceDetectorDistanceMm.toFixed(1)} mm · scalp–cortex {channelPath.kernel.scalpCortexGapMm.toFixed(1)} mm
+            </div>}
           </>
         )}
       </section>}

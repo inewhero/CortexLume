@@ -6,6 +6,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { HeadModel } from '@cortexlume/core';
 import type { AnatomicalCoverageAnalysis, CortexLumeProject, DigitizerSession, LayoutDefinition, LayoutInstance, ProjectOperationProgress, Vec3 } from '@cortexlume/contracts';
 import { useProjectStore } from '../store/projectStore';
+import { channelLabelFractions, throughOptodes } from '../lib/channelDrawing';
 import { cancelPlacement, placeIn3D, usePlacement } from '../store/targetPlacement';
 import {
   add3,
@@ -100,16 +101,19 @@ export function MessageToast({ message }: { message: string }) {
 
 const anatomyUrl = (name: string) => new URL(`./anatomy/${name}`, window.location.href).href;
 
-function AtlasTopRegion({ point, path }: { point?: Vec3; path?: Vec3[] }) {
+function tooltipPosition(object: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) {
+  const ndc = new THREE.Vector3().setFromMatrixPosition(object.matrixWorld).project(camera);
+  const x = (1 + ndc.x) * size.width / 2;
+  const y = (1 - ndc.y) * size.height / 2;
+  return [Math.max(6, Math.min(size.width - 270, x - 132)), y + 170 < size.height ? y + 20 : Math.max(6, y - 158)];
+}
+
+function AtlasTopRegion({ point }: { point: Vec3 }) {
   const threshold = useProjectStore((state) => state.project.projectionSettings.atlasProbabilityThreshold);
   const [label, setLabel] = useState('NO ATLAS LABEL');
   useEffect(() => {
     let current = true;
-    const lookup = path?.length
-      ? window.cortexlume?.science.atlasLookupPath(path, threshold)
-      : point
-        ? window.cortexlume?.science.atlasLookup(point, threshold)
-        : undefined;
+    const lookup = window.cortexlume?.science.atlasLookup(point, threshold);
     setLabel('LOCATING REGION…');
     void lookup?.then((regions) => {
       if (!current) return;
@@ -117,7 +121,7 @@ function AtlasTopRegion({ point, path }: { point?: Vec3; path?: Vec3[] }) {
       setLabel(top ? `${top.labelEn} · ${Math.round(top.probability * 100)}%` : 'NO ATLAS LABEL');
     }).catch(() => { if (current) setLabel('ATLAS UNAVAILABLE'); });
     return () => { current = false; };
-  }, [point?.[0], point?.[1], point?.[2], path, threshold]);
+  }, [point?.[0], point?.[1], point?.[2], threshold]);
   return <span>{label}</span>;
 }
 
@@ -742,6 +746,9 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
   const optodeRadiusMm = useProjectStore((state) => state.project.projectionSettings.optodeRadiusMm ?? 3.6);
   const defaultDepthMm = useProjectStore((state) => state.project.projectionSettings.defaultDepthMm ?? 25);
   const channelLabels = useProjectStore((state) => state.anatomyVisibility.channelLabels);
+  const through = useMemo(() => throughOptodes(layout), [layout]);
+  const throughIds = useMemo(() => new Set(through.map(pair => pair.id)), [through]);
+  const fractions = useMemo(() => channelLabelFractions(layout, through), [layout, through]);
   const scalpPositions = useMemo(() => fittedOptodePositions(layout, instance), [layout, instance, surfaceRevision]);
   const positions = useMemo(() => projectionMode === 'scalp'
     ? new Map([...scalpPositions].map(([id, point]) => [id, projectScalpSphereCenter(point, optodeRadiusMm)]))
@@ -758,7 +765,8 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
         const a = positions.get(pair.sourceId);
         const b = positions.get(pair.detectorId);
         if (!a || !b) return null;
-        const midpoint: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+        const t = fractions.get(pair.id) ?? 0.5;
+        const labelPoint = add3(scale3(a, 1 - t), scale3(b, t));
         const sourceScalp = scalpPositions.get(pair.sourceId);
         const detectorScalp = scalpPositions.get(pair.detectorId);
         const overrideDepthMm = instance.pairDepthOverridesMm?.[pair.id];
@@ -766,7 +774,7 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
           ? channelProjection(sourceScalp, detectorScalp, optodeRadiusMm, defaultDepthMm, overrideDepthMm)
           : undefined;
         const channelScalp = sourceScalp && detectorScalp
-          ? midpoint3(projectScalpSphereCenter(sourceScalp, optodeRadiusMm), projectScalpSphereCenter(detectorScalp, optodeRadiusMm))
+          ? projectScalpSphereCenter(midpoint3(sourceScalp, detectorScalp), optodeRadiusMm)
           : undefined;
         const channelSelected = selected && selectedHeadPairId === pair.id;
         return <group
@@ -774,14 +782,14 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
           userData={channelLabels ? {
             scientificScreenshotLabel: {
               label: String(pair.channelNumber ?? '—'),
-              position: threeFromRas(midpoint),
+              position: threeFromRas(labelPoint),
               accent: true,
               compact: true,
             },
           } : {}}
         >
-          <Line points={[threeFromRas(a), threeFromRas(b)]} color={selected ? '#f0c95b' : '#8c989d'} lineWidth={selected ? 1.8 : 1.05} />
-          {channelLabels && <Html center position={threeFromRas(midpoint)} zIndexRange={[2200, 1300]} style={{ pointerEvents: 'auto' }}>
+          <Line points={[threeFromRas(a), threeFromRas(b)]} color={throughIds.has(pair.id) ? '#c8cecf' : selected ? '#f0c95b' : '#8c989d'} lineWidth={selected ? 1.8 : 1.05} />
+          {channelLabels && <Html center position={threeFromRas(labelPoint)} zIndexRange={[2200, 1300]} style={{ pointerEvents: 'auto' }}>
             <button
               className={`channel-index-3d ${channelSelected ? 'active' : ''}`}
               aria-label={`Select channel ${pair.channelNumber ?? 'unassigned'}`}
@@ -789,8 +797,8 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
             >{pair.channelNumber ?? '—'}</button>
           </Html>}
           {channelSelected && sensitivity && <Html
-            center
-            position={threeFromRas(midpoint)}
+            calculatePosition={tooltipPosition}
+            position={threeFromRas(labelPoint)}
             zIndexRange={[2147483000, 2147482000]}
             style={{ pointerEvents: 'none' }}
           >
@@ -800,7 +808,7 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
               <span>CORTICAL CONTACT MNI: {formatRas(sensitivity.corticalContact)}</span>
               <span>DEPTH TARGET MNI: {formatRas(sensitivity.target)}</span>
               <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm · EFFECTIVE DEPTH: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
-              <AtlasTopRegion path={sensitivity.points} />
+              <AtlasTopRegion point={sensitivity.corticalContact} />
             </div>
           </Html>}
         </group>;
@@ -819,7 +827,7 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
             <sphereGeometry args={[isSelected ? optodeRadiusMm * 1.18 : optodeRadiusMm, 18, 16]} />
             <meshStandardMaterial color={optode.type === 'source' ? '#df4b3f' : '#1c83b3'} emissive={isSelected ? '#ffffff' : '#000000'} emissiveIntensity={0.28} />
             {isSelected && (
-              <Html position={[5, 4, 0]} zIndexRange={[2147483000, 2147482000]} style={{ pointerEvents: 'none' }}>
+              <Html calculatePosition={tooltipPosition} position={[0, 0, 0]} zIndexRange={[2147483000, 2147482000]} style={{ pointerEvents: 'none' }}>
                 <div className="head-tooltip foreground-tooltip">
                   <strong>P{String(patchIndex + 1).padStart(2, '0')} · {optode.label}</strong>
                   <span>SCALP MNI: {formatRas(projectScalpSphereCenter(scalp, optodeRadiusMm))}</span>

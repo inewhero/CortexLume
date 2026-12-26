@@ -9,6 +9,7 @@ The 2D editor starts with a standard 5 × 3, 30 mm layout. Red circles are Sourc
 - Adjust **Advanced → Optode Ø mm** when the physical optode diameter differs from the default. Projection uses the finite sphere, not a zero-size point.
 - Expand **Quick Matrix** to set columns, rows, and pitch. **Build** replaces the current layout with a regular alternating S/D matrix; **Reverse S / D** swaps all roles.
 - In **Channel Solver**, choose **Adjacent S/D** or **Distance (mm)** and click **Solve Channel** below the canvas. Once channels are available, the button changes to **Place in 3D**. Editing optodes or changing pairing criteria requires another solve.
+- A dashed gray line passes through another optode. Check the indicated channel numbers. The solver retains the original source and detector endpoints.
 - Expand **Channel Index** to edit channel numbers directly. The numbered boxes in the 2D canvas remain selectable, while the list is useful for large or multi-patch numbering schemes.
 
 The editor fits both wide and tall layouts into the available canvas. Use the minus, percentage, and plus controls for manual zoom.
@@ -46,10 +47,10 @@ Use **Info Panel → Anatomy Layers** to show or hide the scalp, gray matter, wh
 Under **Projection**:
 
 - **Scalp** keeps optode geometry on the scalp surface;
-- **Cortex** projects inward against the cortical surface using the selected transmission depth;
-- **Transmission depth from scalp** sets the default channel depth. A selected channel can carry its own instance-specific override.
+- **Cortex** places optode markers on the cortical surface.
+- Enable **Anatomical Coverage** to adjust the automatic depth cap. Select a channel to see its effective depth or override it in **Selection**. Depth changes the sensitivity model and depth target. The cortical contact stays fixed.
 
-Select an optode or channel in the 3D view to inspect scalp MNI, cortical MNI, distance, and the strongest Harvard–Oxford region probabilities in **Selection**. A channel is inspectable but is not moved as a single optode.
+Select an optode or channel in the 3D view to inspect scalp MNI, cortical MNI, distance, and the strongest Harvard–Oxford region probabilities in **Selection**. Atlas probability uses the cortical contact voxel for both optodes and channels. Values retain the atlas scale and may sum to less than 100%. Channel path averages in exports can differ.
 
 ## Inspect anatomical coverage
 

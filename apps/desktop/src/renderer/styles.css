@@ -367,7 +367,8 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .head-tooltip span { color: #c4cecc; }
 .channel-index-3d { display: grid; place-items: center; min-width: 14px; min-height: 13px; height: 13px; padding: 0 2px; color: #15191a; background: #e9c14de8; border: 1px solid #6f5510; box-shadow: 0 1px 3px #0007; cursor: pointer; font: 800 7px/1 "Cascadia Mono", Consolas, monospace; }
 .channel-index-3d:hover, .channel-index-3d.active { color: #f3f5f3; background: #263134; border-color: #f0c653; box-shadow: 0 0 0 2px #f0c65366; }
-.foreground-tooltip { transform: translateY(22px); isolation: isolate; }
+.foreground-tooltip { width: 264px; white-space: normal; isolation: isolate; }
+.empty-probability { margin: 6px 0; color: var(--muted); font: var(--text-meta)/1.4 var(--font-mono); }
 .reference-label { display: inline-block; padding: 1px 3px; color: #e8ecea; background: #21282bd9; border: 1px solid #536064; font: 7px "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
 .landmark-label { color: #151719; background: #e6b84a; border-color: #806311; font-weight: 800; font-size: 8px; }
 
@@ -524,7 +525,7 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .selection-block dt:has(+ dd .probability-list) { grid-column: 1 / -1; min-height: 22px; }
 .probability-list { width: 100%; display: grid; gap: 5px; text-align: left; }
 .probability-list > div { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 5px; }
-.probability-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-meta); }
+.probability-list span { overflow-wrap: anywhere; font: var(--text-control)/1.3 var(--font-ui); }
 .probability-list strong { text-align: right; font-size: var(--text-meta); }
 .probability-list i { grid-column: 1 / -1; height: 3px; overflow: hidden; background: #cfd4d1; }
 .probability-list b { display: block; height: 100%; background: #566b70; }
