@@ -935,7 +935,7 @@ function registerIpc(): void {
 
   trustedHandle('science:quick-target-search', z.tuple([
     z.string().trim().max(120).default(''),
-    z.number().int().min(1).max(50).optional().default(20),
+    z.number().int().min(1).max(100).optional().default(20),
   ]), async (_event, [query, limit]) => {
     const response = await scienceRequest<{ targets: unknown[]; provenance: Record<string, unknown> }>(
       `/v1/targets?q=${encodeURIComponent(query.trim())}&limit=${limit}`,

@@ -152,7 +152,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
                 onChange={(event) => setQuery(event.target.value)}
                 autoComplete="off"
               />
-              <button type="submit" disabled={!available || searchState === 'loading'}>SEARCH</button>
+              <button type="submit" disabled={!available || searchState === 'loading'}>SEARCH NEUROSYNTH</button>
             </form>
             {!available && <div className="target-status is-muted">QUICK TARGET PACK NOT INSTALLED</div>}
             {available && searchState === 'loading' && <div className="target-status" role="status">SEARCHING TARGET CATALOG…</div>}
@@ -164,7 +164,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
                 disabled={mapLoadingId !== null}
                 aria-busy={mapLoadingId === item.id}
                 onClick={() => void selectTarget(item)}
-              ><span><strong>{item.label}</strong>{(item.domain || item.subdomain) && <small>{[item.domain, item.subdomain].filter(Boolean).join(' / ')}</small>}{item.aliases.length > 0 && <small>{item.aliases.slice(0, 2).join(' · ')}</small>}</span><code>{mapLoadingId === item.id ? 'LOADING' : item.studyCount == null ? 'SELECT' : `${item.studyCount.toLocaleString()} STUDIES`}</code></button>)}
+              ><span><strong>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</strong>{(item.domain || item.subdomain) && <small>{[item.domain, item.subdomain].filter(Boolean).join(' / ')}</small>}</span><code>{mapLoadingId === item.id ? 'LOADING' : item.studyCount == null ? 'SELECT' : `${item.studyCount.toLocaleString()} STUDIES`}</code></button>)}
             </div>}
           </div>
         )}

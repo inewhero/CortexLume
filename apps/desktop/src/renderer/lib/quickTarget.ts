@@ -35,7 +35,7 @@ export function quickTargetAvailable(): boolean {
 export async function searchQuickTargets(query: string): Promise<QuickTargetSearchItem[]> {
   const search = quickTargetBridge()?.quickTargetSearch;
   if (!search) throw new Error('Quick Target data is not available in this build.');
-  const response = await search(query.trim(), 24);
+  const response = await search(query.trim(), 100);
   const root = recordValue(response);
   const candidates = arrayValue(Array.isArray(response) ? response : root.results ?? root.targets ?? root.items);
   return candidates.flatMap((candidate) => {

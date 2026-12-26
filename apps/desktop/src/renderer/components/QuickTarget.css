@@ -10,17 +10,17 @@
 .target-picker-intro { display: flex; align-items: start; justify-content: space-between; gap: 9px; margin-bottom: 10px; }
 .target-picker-intro > p { margin: 0; color: #4f595c; font-size: 10.5px; line-height: 1.5; }
 .target-picker-intro > button { flex: 0 0 auto; min-height: var(--control-height-compact); padding: 4px 8px; font-size: var(--text-meta); }
-.quick-target-picker form { display: grid; grid-template-columns: minmax(0, 1fr) 82px; gap: 6px; }
+.quick-target-picker form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .quick-target-picker form input { width: 100%; min-height: 34px; font-size: 12px; }
-.quick-target-picker form button { min-height: 34px; font-size: 10.5px; }
+.quick-target-picker form button { min-height: 34px; white-space: nowrap; font-size: var(--text-control); }
 .target-status { padding: 15px 6px 7px; color: #3c484b; text-align: center; font: 9.5px/1.4 "Cascadia Mono", Consolas, monospace; letter-spacing: .035em; }
 .target-status.is-muted { color: #7a8284; }
 .target-results { max-height: 280px; overflow-y: auto; margin-top: 8px; border-top: 1px solid #c5cbc8; scrollbar-width: thin; }
-.target-results > button { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 9px; border: 0; border-bottom: 1px solid #c8cfcc; background: #f5f6f3; text-align: left; }
+.target-results > button { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 9px; border: 0; border-bottom: 1px solid #c8cfcc; background: #f5f6f3; text-align: left; }
 .target-results > button:hover:not(:disabled), .target-results > button:focus-visible { color: #172024; background: #e7c967; box-shadow: inset 3px 0 #283134; }
 .target-results span, .target-results strong, .target-results small { min-width: 0; display: block; }
 .target-results strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.target-results small { margin-top: 3px; overflow: hidden; color: #697275; text-overflow: ellipsis; white-space: nowrap; font: 9px/1.3 "Cascadia Mono", Consolas, monospace; }
+.target-results small { margin-top: 1px; overflow: hidden; color: #697275; text-overflow: ellipsis; white-space: nowrap; font: 9px/1.3 "Cascadia Mono", Consolas, monospace; }
 .target-results code { flex: 0 0 auto; font-size: var(--text-meta); }
 .quick-target-active { padding: 11px; }
 .target-active-head { display: flex; align-items: start; justify-content: space-between; gap: 8px; }

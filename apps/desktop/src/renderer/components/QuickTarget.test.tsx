@@ -25,7 +25,7 @@ describe('QuickTarget', () => {
   it('starts with discoverable targets and delegates selection by id', async () => {
     const onSelect = vi.fn().mockResolvedValue(undefined);
     setBridge({
-      quickTargetSearch: vi.fn().mockResolvedValue([{ id: 'working-memory', label: 'Working memory', studyCount: 1091 }]),
+      quickTargetSearch: vi.fn().mockResolvedValue([{ ...target, label: 'working memory', aliases: ['short term'] }]),
       quickTargetMap: vi.fn(),
     });
     render(<QuickTarget selectedTarget={null} onSelect={onSelect} onClear={vi.fn()} />);
@@ -36,6 +36,9 @@ describe('QuickTarget', () => {
     expect(screen.getByRole('searchbox', { hidden: true }).closest('.quick-target-body')).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(toggle);
     const result = await screen.findByRole('button', { name: /working memory/i });
+    expect(result).toHaveTextContent('Working memory');
+    expect(result).not.toHaveTextContent('short term');
+    expect(screen.getByRole('button', { name: 'SEARCH NEUROSYNTH' })).toBeEnabled();
     fireEvent.click(result);
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('working-memory'));
   });
