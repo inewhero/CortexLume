@@ -43,7 +43,7 @@ describe('3D screenshot action layout', () => {
     expect(css).toContain('.bottom-left-stack');
     expect(css).toContain('position: static;');
     expect(css).toContain('align-self: flex-start;');
-    expect(css).toContain('width: min(430px, 100%);');
+    expect(css).toContain('.bottom-left-stack > * { width: 100%;');
     expect(css).toContain('transform: none;');
     expect(css).toContain('flex-direction: column');
   });
