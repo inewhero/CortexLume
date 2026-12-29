@@ -12,12 +12,12 @@ export interface TargetMapImportDialogProps {
 const TEMPLATE_OPTIONS: Array<{ value: TargetImportSpace; label: string; note: string }> = [
   {
     value: 'MNI152NLin6Asym',
-    label: 'MNI152NLin6Asym · CortexLume 1 mm',
+    label: 'MNI152NLin6Asym, CortexLume 1 mm',
     note: 'Exact 182 × 218 × 182 RAS+ grid. Preferred for new exports.',
   },
   {
     value: 'NeurosynthMNI152-2mm',
-    label: 'MNI152 · FSL / legacy Neurosynth 2 mm',
+    label: 'MNI152, FSL / legacy Neurosynth 2 mm',
     note: 'Exact 91 × 109 × 91 FSL-LAS or CortexLume RAS-equivalent grid.',
   },
 ];
@@ -102,7 +102,7 @@ export function TargetMapImportDialog({ importMap, onApply, onClose, onToast }: 
           {result && <div className={`target-validation ${result.accepted ? 'is-valid' : 'is-invalid'}`}>
             <div className="target-validation-summary">
               <strong>{result.accepted ? 'READY TO IMPORT' : 'IMPORT BLOCKED'}</strong>
-              <code>{result.shape?.join(' × ') ?? '—'} · {result.units ?? '—'}</code>
+              <code>{result.shape?.join(' × ') ?? '—'} {result.units ?? '—'}</code>
             </div>
             {result.diagnostics.map((item) => <div className={`target-diagnostic is-${item.severity}`} key={item.code}>
               <b>{item.severity.toUpperCase()}</b><div><strong>{item.message}</strong>{item.action && <span>{item.action}</span>}</div>

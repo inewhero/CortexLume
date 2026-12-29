@@ -62,7 +62,7 @@ export function ProjectOperationBubble({ progress, onCancel }: {
     <div className="project-operation-bubble" role="status" aria-live="polite">
       <div className="project-operation-copy">
         <strong>{operationLabel}</strong>
-        <span>{progress.phase.replaceAll('-', ' ').toUpperCase()} · {completed}/{progress.total}</span>
+        <span>{progress.phase.replaceAll('-', ' ').toUpperCase()} {completed}/{progress.total}</span>
         <i aria-hidden="true"><b style={{ width: `${percentage}%` }} /></i>
       </div>
       <button type="button" onClick={onCancel}>CANCEL</button>
@@ -122,7 +122,7 @@ function AtlasTopRegion({ point }: { point: Vec3 }) {
     void lookup?.then((regions) => {
       if (!current) return;
       const top = regions[0];
-      setLabel(top ? `${top.labelEn} · ${Math.round(top.probability * 100)}%` : 'NO ATLAS LABEL');
+      setLabel(top ? `${top.labelEn} ${Math.round(top.probability * 100)}%` : 'NO ATLAS LABEL');
     }).catch(() => { if (current) setLabel('ATLAS UNAVAILABLE'); });
     return () => { current = false; };
   }, [point?.[0], point?.[1], point?.[2], threshold]);
@@ -839,7 +839,7 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
               <span>SCALP MNI: {formatRas(channelScalp)}</span>
               <span>CORTEX MNI: {formatRas(sensitivity.corticalContact)}</span>
               <span>TARGET MNI: {formatRas(sensitivity.target)}</span>
-              <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm · EFFECTIVE DEPTH: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
+              <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm, EFFECTIVE DEPTH: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
               <AtlasTopRegion point={sensitivity.corticalContact} />
             </div>
           </Html>}
@@ -861,7 +861,7 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
             {isSelected && (
               <Html calculatePosition={tooltipPosition} position={[0, 0, 0]} zIndexRange={[2147483000, 2147482000]} style={{ pointerEvents: 'none' }}>
                 <div className="head-tooltip foreground-tooltip">
-                  <strong>P{String(patchIndex + 1).padStart(2, '0')} · {optode.label}</strong>
+                  <strong>P{String(patchIndex + 1).padStart(2, '0')}, {optode.label}</strong>
                   <span>SCALP MNI: {formatRas(projectScalpSphereCenter(scalp, optodeRadiusMm))}</span>
                   <span>CORTEX MNI: {formatRas(cortical)}</span>
                   <AtlasTopRegion point={cortical} />
@@ -1378,7 +1378,7 @@ export function HeadViewport() {
       {overlaps.length > 0 && (
         <div className="viewport-overlay overlap-warning">
           <strong>LAYOUT OVERLAP</strong>
-          <span>{overlaps.length} collision{overlaps.length === 1 ? '' : 's'} · minimum {Math.min(...overlaps.map((item) => item.minimumDistanceMm)).toFixed(1)} mm</span>
+          <span>{overlaps.length} collision{overlaps.length === 1 ? '' : 's'}, minimum {Math.min(...overlaps.map((item) => item.minimumDistanceMm)).toFixed(1)} mm</span>
         </div>
       )}
 

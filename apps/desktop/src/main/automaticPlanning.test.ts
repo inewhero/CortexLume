@@ -169,7 +169,7 @@ it('matches MCP rankings, recommendation and archived request hash for the same 
     expect(mcp.name).toBe('CortexLume Agent plan');
     expect(mcp.planning!.selectedCandidateId).toBe(gui.projects[0]!.planning!.selectedCandidateId);
     for (const preview of gui.projects) {
-      expect(preview.name).toBe(`${label} · Auto Design`);
+      expect(preview.name).toBe(`${label} Auto Design`);
       expect(preview.planning!.candidates).toEqual(plan.candidates);
       expect(preview.planning!.canonicalRequestSha256).toBe(mcp.planning!.canonicalRequestSha256);
       expect(preview.planning!.assetHashes).toEqual(mcp.planning!.assetHashes);

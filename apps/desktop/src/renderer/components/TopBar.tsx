@@ -15,7 +15,7 @@ export function TopBar({ update, onOpenUpdate }: {
           className="title-update-link"
           title={`Open CortexLume ${update.latestVersion} release`}
           onClick={onOpenUpdate}
-        >UPDATE AVAILABLE · v{update.latestVersion}</button>}
+        >UPDATE AVAILABLE v{update.latestVersion}</button>}
       </div>
       <div className="window-controls">
         <button aria-label="Minimize" title="Minimize" onClick={() => void window.cortexlume.window.minimize()}><span aria-hidden="true">&#xE921;</span></button>

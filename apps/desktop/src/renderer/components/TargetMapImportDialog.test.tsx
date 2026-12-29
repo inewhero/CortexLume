@@ -46,7 +46,7 @@ describe('TargetMapImportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /choose .nii/i }));
 
     expect(await screen.findByText('READY TO IMPORT')).toBeInTheDocument();
-    expect(screen.getByText('91 × 109 × 91 · mm')).toBeInTheDocument();
+    expect(screen.getByText('91 × 109 × 91 mm')).toBeInTheDocument();
     expect(importMap).toHaveBeenCalledWith('NeurosynthMNI152-2mm');
     fireEvent.click(screen.getByRole('button', { name: 'USE TARGET' }));
     await waitFor(() => expect(onApply).toHaveBeenCalledWith(accepted.map));

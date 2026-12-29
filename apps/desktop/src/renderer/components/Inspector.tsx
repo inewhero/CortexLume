@@ -126,8 +126,8 @@ export function Inspector() {
       const fitted = fittedOptodePositions(definition, candidate);
       return [{
         id: candidate.id,
-        label: `P${String(index + 1).padStart(2, '0')} · ${definition.name}`,
-        targets: definition.optodes.map((item) => ({ instanceId: candidate.id, optodeId: item.id, label: `P${String(index + 1).padStart(2, '0')} · ${item.label}`, type: item.type, rasMm: fitted.get(item.id)! })),
+        label: `P${String(index + 1).padStart(2, '0')} ${definition.name}`,
+        targets: definition.optodes.map((item) => ({ instanceId: candidate.id, optodeId: item.id, label: `P${String(index + 1).padStart(2, '0')} ${item.label}`, type: item.type, rasMm: fitted.get(item.id)! })),
       }];
     });
     return patches.length > 1 ? [...patches, { id: 'all', label: 'ALL LOADED PATCHES', targets: patches.flatMap((patch) => patch.targets) }] : patches;
@@ -217,7 +217,7 @@ export function Inspector() {
       const annotated = await window.cortexlume.science.annotateProject(snapshot, options);
       const result = await window.cortexlume.export.csv(annotated, options);
       if (result) {
-        setToast(`Exported ${result.files.length} files to ${result.directory}${result.warnings.length ? ` · ${result.warnings.length} warning(s)` : ''}.`);
+        setToast(`Exported ${result.files.length} files to ${result.directory}${result.warnings.length ? `, ${result.warnings.length} warning(s)` : ''}.`);
       }
     } catch (error) {
       setToast(`CSV export error: ${error instanceof Error ? error.message : String(error)}`);
@@ -259,7 +259,7 @@ export function Inspector() {
       const annotated = await window.cortexlume.science.annotateProject(snapshot, options);
       const result = await window.cortexlume.export.bidsGeometry(annotated, options);
       if (result) {
-        setToast(`Exported ${result.files.length} BIDS geometry files to ${result.directory}${result.warnings.length ? ` · ${result.warnings.length} warning(s)` : ''}.`);
+        setToast(`Exported ${result.files.length} BIDS geometry files to ${result.directory}${result.warnings.length ? `, ${result.warnings.length} warning(s)` : ''}.`);
       }
     } catch (error) {
       setToast(`BIDS export error: ${error instanceof Error ? error.message : String(error)}`);
@@ -377,8 +377,8 @@ export function Inspector() {
         {surfaceStatus.state !== 'verified' && (
           <div className={`surface-export-status is-${surfaceStatus.state}`} title={surfaceStatus.issue ?? undefined}>
             {surfaceStatus.state === 'loading'
-              ? 'SCIENTIFIC EXPORTS DISABLED · HEAD MODEL LOADING'
-              : `SCIENTIFIC EXPORTS DISABLED · ${surfaceStatus.issue ?? 'HEAD MODEL FAILED'}`}
+              ? 'SCIENTIFIC EXPORTS DISABLED, HEAD MODEL LOADING'
+              : `SCIENTIFIC EXPORTS DISABLED, ${surfaceStatus.issue ?? 'HEAD MODEL FAILED'}`}
           </div>
         )}
       </section>
@@ -390,7 +390,7 @@ export function Inspector() {
         onAccept={(session, mappings, targetInstanceIds) => {
           if (mappings.length > 0) confirmDigitizerMapping(session, mappings); else confirmFivePointCalibration(session, targetInstanceIds);
           setDigitizerDialog(null);
-          setToast(mappings.length > 0 ? `Mapped ${mappings.length} digitized optodes · mean correspondence ${(mappings.reduce((sum, mapping) => sum + mapping.distanceMm, 0) / mappings.length).toFixed(1)} mm.` : `Loaded five-point calibration · RMS residual ${session.calibration.rmsResidualMm.toFixed(1)} mm.`);
+          setToast(mappings.length > 0 ? `Mapped ${mappings.length} digitized optodes, mean correspondence ${(mappings.reduce((sum, mapping) => sum + mapping.distanceMm, 0) / mappings.length).toFixed(1)} mm.` : `Loaded five-point calibration, RMS residual ${session.calibration.rmsResidualMm.toFixed(1)} mm.`);
         }}
       />}
 
@@ -448,7 +448,7 @@ export function Inspector() {
             onChange={(event) => setSelectedCoverageRegion(Number(event.target.value))}
           >
             {anatomicalCoverage?.regions.map((region) => <option key={`${region.atlasId}:${region.labelEn}`} value={region.regionIndex}>
-              {region.labelEn} · {Math.round(region.coveredAtlasMassFraction * 100)}%
+              {region.labelEn} {Math.round(region.coveredAtlasMassFraction * 100)}%
             </option>)}
           </select>
         )}

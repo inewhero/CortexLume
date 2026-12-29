@@ -42,7 +42,7 @@ describe('HeadViewport surface readiness', () => {
     expect(screen.getByRole('status')).toHaveClass('project-operation-bubble');
     expect(screen.getByRole('status')).not.toHaveClass('viewport-overlay');
     expect(screen.getByRole('status')).toHaveTextContent('PREPARING SCIENTIFIC EXPORT');
-    expect(screen.getByRole('status')).toHaveTextContent('ATLAS PATHS · 7/20');
+    expect(screen.getByRole('status')).toHaveTextContent('ATLAS PATHS 7/20');
     fireEvent.click(screen.getByRole('button', { name: 'CANCEL' }));
     expect(onCancel).toHaveBeenCalledOnce();
   });

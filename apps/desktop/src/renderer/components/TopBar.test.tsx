@@ -21,7 +21,7 @@ describe('TopBar update indicator', () => {
       status: 'available', currentVersion: '1.2.0', latestVersion: '1.3.0',
       releaseUrl: 'https://github.com/inewhero/CortexLume/releases/tag/v1.3.0',
     }} onOpenUpdate={onOpenUpdate} />);
-    fireEvent.click(screen.getByRole('button', { name: 'UPDATE AVAILABLE · v1.3.0' }));
+    fireEvent.click(screen.getByRole('button', { name: 'UPDATE AVAILABLE v1.3.0' }));
     expect(onOpenUpdate).toHaveBeenCalledOnce();
   });
 });

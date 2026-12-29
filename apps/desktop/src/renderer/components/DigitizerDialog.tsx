@@ -155,7 +155,7 @@ export function DigitizerDialog({ mode, targets, scopes, onClose, onPreview, onA
           {!calibrated && <>
             <div className={`digitizer-top-controls ${mode.kind === 'manual' ? 'manual' : ''}`}>
               <label className="digitizer-unit"><span>COORD. UNIT</span><select value={unit} onChange={(event) => setUnit(event.target.value as typeof unit)}><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></label>
-              {scopes.length > 0 && <label className="mapping-scope"><span>MAP TO</span><select value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">SELECT PATCH OR COMPLETE ARRAY</option>{scopes.map((candidate) => <option value={candidate.id} key={candidate.id}>{candidate.label} · {candidate.targets.length} OPTODE{candidate.targets.length === 1 ? '' : 'S'}</option>)}</select></label>}
+              {scopes.length > 0 && <label className="mapping-scope"><span>MAP TO</span><select value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">SELECT PATCH OR COMPLETE ARRAY</option>{scopes.map((candidate) => <option value={candidate.id} key={candidate.id}>{candidate.label}, {candidate.targets.length} OPTODE{candidate.targets.length === 1 ? '' : 'S'}</option>)}</select></label>}
             </div>
             {mode.kind === 'manual' ? (
               <div className="five-point-grid manual-grid">
@@ -165,7 +165,7 @@ export function DigitizerDialog({ mode, targets, scopes, onClose, onPreview, onA
             ) : (
               <div className="five-point-assignments">
                 <p>Match the five digitized fiducials to the locked template references. Recognized labels are assigned automatically.</p>
-                {FIVE_POINT_LABELS.map((label) => <label key={label}><strong>{label}</strong><select value={assignments[label]} onChange={(event) => setAssignments((current) => ({ ...current, [label]: event.target.value }))}><option value="">SELECT POINT</option>{points.map((point) => <option value={point.id} key={point.id}>{point.label} · {point.rawPosition.map((value) => value.toFixed(2)).join(', ')}</option>)}</select></label>)}
+                {FIVE_POINT_LABELS.map((label) => <label key={label}><strong>{label}</strong><select value={assignments[label]} onChange={(event) => setAssignments((current) => ({ ...current, [label]: event.target.value }))}><option value="">SELECT POINT</option>{points.map((point) => <option value={point.id} key={point.id}>{point.label}, {point.rawPosition.map((value) => value.toFixed(2)).join(', ')}</option>)}</select></label>)}
               </div>
             )}
           </>}
@@ -174,7 +174,7 @@ export function DigitizerDialog({ mode, targets, scopes, onClose, onPreview, onA
             <div className="mapping-list-head"><span>PATCH OPTODE</span><span>DIGITIZER POINT</span><span>DIST.</span></div>
             {scope.targets.map((target) => {
               const mapping = mappings.find((candidate) => candidate.instanceId === target.instanceId && candidate.optodeId === target.optodeId)!;
-              return <div className="mapping-list-row" key={`${target.instanceId}:${target.optodeId}`}><strong className={target.type}>{target.label}</strong><select value={mapping.pointId} onChange={(event) => changeMapping(target, event.target.value)}>{availableOptodePoints.map((point) => <option value={point.id} key={point.id}>{point.label} · {point.kind.toUpperCase()}</option>)}</select><code>{mapping.distanceMm.toFixed(1)} mm</code></div>;
+              return <div className="mapping-list-row" key={`${target.instanceId}:${target.optodeId}`}><strong className={target.type}>{target.label}</strong><select value={mapping.pointId} onChange={(event) => changeMapping(target, event.target.value)}>{availableOptodePoints.map((point) => <option value={point.id} key={point.id}>{point.label}, {point.kind.toUpperCase()}</option>)}</select><code>{mapping.distanceMm.toFixed(1)} mm</code></div>;
             })}
           </div>}
           {error && <div className="dialog-error">{error}</div>}
