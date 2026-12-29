@@ -24,7 +24,7 @@ const config: ForgeConfig = {
       : {}),
     // Vite bundles every runtime dependency into .vite. Excluding node_modules
     // keeps pnpm workspace junctions out of Electron Packager's ASAR traversal.
-    ignore: [/[\\/]node_modules(?:[\\/]|$)/],
+    ignore: [/[\\/]node_modules(?:[\\/]|$)/, /^[\\/](?:out|dist)(?:[\\/]|$)/],
     extraResource: [
       path.resolve(__dirname, '../../services/science/dist/cortexlume-science'),
       path.resolve(__dirname, '../../assets'),
@@ -77,9 +77,12 @@ const config: ForgeConfig = {
     },
     postMake: async (_forgeConfig, makeResults) => {
       if (process.platform !== 'win32') return makeResults;
+      const setup = makeResults.flatMap(result => result.artifacts)
+        .find(file => /Setup\.exe$/i.test(file));
+      if (!setup) return makeResults;
       await execFileAsync(process.execPath, [
         path.resolve(__dirname, '../../scripts/repair-squirrel-package.mjs'),
-        path.resolve(__dirname, 'out/make/squirrel.windows'),
+        path.dirname(path.dirname(setup)),
         path.resolve(__dirname, 'assets/install-loading.gif'),
         path.resolve(__dirname, 'assets/icon.ico'),
       ], { maxBuffer: 8 * 1024 * 1024 });
