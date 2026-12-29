@@ -30,7 +30,7 @@ describe('QuickTarget', () => {
     });
     render(<QuickTarget selectedTarget={null} onSelect={onSelect} onClear={vi.fn()} />);
 
-    const toggle = screen.getByRole('button', { name: /quick target/i });
+    const toggle = screen.getByRole('button', { name: /Neurosynth/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).not.toHaveTextContent('UNTARGETED');
     expect(screen.getByRole('searchbox', { hidden: true }).closest('.quick-target-body')).toHaveAttribute('aria-hidden', 'true');
@@ -38,7 +38,7 @@ describe('QuickTarget', () => {
     const result = await screen.findByRole('button', { name: /working memory/i });
     expect(result).toHaveTextContent('Working memory');
     expect(result).not.toHaveTextContent('short term');
-    expect(screen.getByRole('button', { name: 'SEARCH NEUROSYNTH' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled();
     fireEvent.click(result);
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('working-memory'));
   });
@@ -47,13 +47,13 @@ describe('QuickTarget', () => {
     setBridge({ quickTargetSearch: vi.fn().mockResolvedValue([target]), quickTargetMap: vi.fn() });
     const props = { compact: true, onSelect: vi.fn(), onClear: vi.fn() };
     const { rerender } = render(<QuickTarget {...props} selectedTarget={null} />);
-    const toggle = screen.getByRole('button', { name: /quick target/i });
+    const toggle = screen.getByRole('button', { name: /Neurosynth/i });
     fireEvent.click(toggle);
     fireEvent.click(await screen.findByRole('button', { name: /working memory/i }));
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
     rerender(<QuickTarget {...props} selectedTarget={target} />);
     fireEvent.click(toggle);
-    expect(screen.queryByText(/Design the S\/D geometry/)).toBeNull();
+    expect(screen.queryByText(/Place the patch/)).toBeNull();
     expect(screen.getByText('Working memory')).toBeVisible();
   });
 
@@ -63,8 +63,8 @@ describe('QuickTarget', () => {
       quickTargetMap: vi.fn(),
     });
     render(<QuickTarget selectedTarget={null} onSelect={vi.fn()} onClear={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /quick target/i }));
-    expect(await screen.findByRole('button', { name: 'Working memory 1,091 STUDIES' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Neurosynth/i }));
+    expect(await screen.findByRole('button', { name: 'Working memory 1,091 studies' })).toBeInTheDocument();
     expect(screen.queryByText('Memory & Learning / Working Memory')).not.toBeInTheDocument();
   });
 
@@ -73,10 +73,10 @@ describe('QuickTarget', () => {
     setBridge({ quickTargetSearch: vi.fn(), quickTargetMap: vi.fn() });
     render(<QuickTarget selectedTarget={target} onSelect={vi.fn()} onClear={onClear} />);
 
-    const toggle = screen.getByRole('button', { name: /quick target/i });
+    const toggle = screen.getByRole('button', { name: /Neurosynth/i });
     expect(toggle).not.toHaveTextContent('Working memory');
     fireEvent.click(toggle);
-    expect(screen.getByText('HEATMAP ACTIVE IN 3D ALIGN.')).toBeInTheDocument();
+    expect(screen.getByText('Place the patch over the highlighted cortex in 3D.')).toBeInTheDocument();
     expect(screen.queryByText('Memory & Learning / Working Memory')).not.toBeInTheDocument();
     expect(screen.getByText('Middle frontal gyrus')).toBeInTheDocument();
     expect(document.querySelector('.target-heat-strip')).not.toBeInTheDocument();
@@ -91,13 +91,13 @@ describe('QuickTarget', () => {
       quickTargetMap: vi.fn(),
     });
     render(<QuickTarget selectedTarget={target} onSelect={vi.fn()} onClear={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /quick target/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'CHANGE TARGET' }));
+    fireEvent.click(screen.getByRole('button', { name: /Neurosynth/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change target' }));
 
     expect(screen.getByText(/current layout will not change/i)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /language/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'CANCEL' }));
-    expect(screen.getByText('HEATMAP ACTIVE IN 3D ALIGN.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Place the patch over the highlighted cortex in 3D.')).toBeInTheDocument();
   });
 
   it('retries the failed map selection rather than rerunning an unrelated search', async () => {
@@ -109,10 +109,10 @@ describe('QuickTarget', () => {
       quickTargetMap: vi.fn(),
     });
     render(<QuickTarget selectedTarget={null} onSelect={onSelect} onClear={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /quick target/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Neurosynth/i }));
     fireEvent.click(await screen.findByRole('button', { name: /motor/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Map pack read failed.');
-    fireEvent.click(screen.getByRole('button', { name: 'RETRY' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(2));
     expect(onSelect).toHaveBeenLastCalledWith('motor');
   });

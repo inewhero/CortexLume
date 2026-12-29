@@ -45,10 +45,10 @@ describe('TargetMapImportDialog', () => {
     fireEvent.change(screen.getByLabelText('Template space'), { target: { value: 'NeurosynthMNI152-2mm' } });
     fireEvent.click(screen.getByRole('button', { name: /choose .nii/i }));
 
-    expect(await screen.findByText('READY TO IMPORT')).toBeInTheDocument();
+    expect(await screen.findByText('Ready to import')).toBeInTheDocument();
     expect(screen.getByText('91 × 109 × 91 mm')).toBeInTheDocument();
     expect(importMap).toHaveBeenCalledWith('NeurosynthMNI152-2mm');
-    fireEvent.click(screen.getByRole('button', { name: 'USE TARGET' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use target' }));
     await waitFor(() => expect(onApply).toHaveBeenCalledWith(accepted.map));
     expect(onClose).toHaveBeenCalledOnce();
   });

@@ -62,19 +62,19 @@ export function TargetMapImportDialog({ importMap, onApply, onClose, onToast }: 
     }}>
       <section className="target-import-dialog" role="dialog" aria-modal="true" aria-labelledby="target-import-title">
         <header>
-          <div><strong id="target-import-title">IMPORT TARGET MAP</strong><span>VOLUMETRIC NIFTI</span></div>
+          <div><strong id="target-import-title">Import target map</strong><span>3D NIfTI</span></div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close">×</button>
         </header>
 
         <div className="target-import-body">
           <div className="target-import-step">
             <b>01</b>
-            <label><span>TEMPLATE SPACE</span>
+            <label><span>Template space</span>
               <select aria-label="Template space" value={declaredSpace} onChange={(event) => {
                 setDeclaredSpace(event.target.value as TargetImportSpace | '');
                 setResult(null);
               }}>
-                <option value="">SELECT THE MAP'S TEMPLATE</option>
+                <option value="">Select template</option>
                 {TEMPLATE_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
               </select>
             </label>
@@ -84,16 +84,16 @@ export function TargetMapImportDialog({ importMap, onApply, onClose, onToast }: 
           <div className={`target-import-step ${declaredSpace ? '' : 'is-disabled'}`}>
             <b>02</b>
             <div className="target-system-file">
-              <span>STATISTICAL MAP</span>
+              <span>Statistical map</span>
               <button type="button" onClick={() => void chooseMap()} disabled={!declaredSpace || busy}>
-                {busy ? 'VALIDATING HEADER AND MAPPING…' : 'CHOOSE .NII / .NII.GZ'}
+                {busy ? 'Validating map…' : 'Choose .nii or .nii.gz'}
               </button>
               {fileName && <code title={fileName}>{fileName}</code>}
             </div>
           </div>
 
           <div className="target-import-guidance">
-            <strong>ACCEPTED INPUT</strong>
+            <strong>Requirements</strong>
             <p>One 3D continuous statistical volume with a valid qform or sform, a locked template affine and millimetre units. Positive cortical values define the displayed target.</p>
             <p>4D images, atlases, label maps, CIFTI/fsaverage files, Talairach and subject-native images are rejected.</p>
             <p>MNI152NLin2009cAsym becomes available only in builds carrying its verified official transform.</p>
@@ -101,24 +101,24 @@ export function TargetMapImportDialog({ importMap, onApply, onClose, onToast }: 
 
           {result && <div className={`target-validation ${result.accepted ? 'is-valid' : 'is-invalid'}`}>
             <div className="target-validation-summary">
-              <strong>{result.accepted ? 'READY TO IMPORT' : 'IMPORT BLOCKED'}</strong>
+              <strong>{result.accepted ? 'Ready to import' : 'Import blocked'}</strong>
               <code>{result.shape?.join(' × ') ?? '—'} {result.units ?? '—'}</code>
             </div>
             {result.diagnostics.map((item) => <div className={`target-diagnostic is-${item.severity}`} key={item.code}>
-              <b>{item.severity.toUpperCase()}</b><div><strong>{item.message}</strong>{item.action && <span>{item.action}</span>}</div>
+              <b>{item.severity}</b><div><strong>{item.message}</strong>{item.action && <span>{item.action}</span>}</div>
             </div>)}
             {result.accepted && <dl>
-              <dt>TARGET NAME</dt><dd><input aria-label="Target name" value={targetName} maxLength={100} onChange={(event) => setTargetName(event.target.value)} /></dd>
-              <dt>RECOGNIZED SPACE</dt><dd>{result.recognizedSpace}</dd>
-              <dt>VALUE RANGE</dt><dd>{result.valueMin?.toPrecision(4)} — {result.valueMax?.toPrecision(4)}</dd>
-              <dt>NON-ZERO VOXELS</dt><dd>{result.nonzeroVoxels?.toLocaleString()}</dd>
+              <dt>Target name</dt><dd><input aria-label="Target name" value={targetName} maxLength={100} onChange={(event) => setTargetName(event.target.value)} /></dd>
+              <dt>Recognized space</dt><dd>{result.recognizedSpace}</dd>
+              <dt>Value range</dt><dd>{result.valueMin?.toPrecision(4)} — {result.valueMax?.toPrecision(4)}</dd>
+              <dt>Non-zero voxels</dt><dd>{result.nonzeroVoxels?.toLocaleString()}</dd>
               <dt>SHA-256</dt><dd title={result.sha256 ?? undefined}>{result.sha256?.slice(0, 16)}…</dd>
             </dl>}
           </div>}
         </div>
 
         <footer>
-          <button type="button" onClick={onClose} disabled={busy}>CANCEL</button>
+          <button type="button" onClick={onClose} disabled={busy}>Cancel</button>
           <button type="button" className="primary" disabled={!result?.accepted || !result.map || busy} onClick={() => {
             if (!result?.map) return;
             onApply({
@@ -129,7 +129,7 @@ export function TargetMapImportDialog({ importMap, onApply, onClose, onToast }: 
               },
             });
             onClose();
-          }}>USE TARGET</button>
+          }}>Use target</button>
         </footer>
       </section>
     </div>,

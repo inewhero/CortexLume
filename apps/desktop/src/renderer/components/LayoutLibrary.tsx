@@ -59,7 +59,7 @@ export function LayoutLibrary() {
               minDistance: classic ? 25 : Math.floor(Math.min(...distances) + 1e-8),
               maxDistance: classic ? 40 : Math.ceil(Math.max(...distances) - 1e-8),
             });
-          }}>EDIT</button>
+          }}>Edit</button>
           <button title="Load to 3D" aria-label="Load to 3D" disabled={placing || !layout.pairs.length} onClick={() => void placeIn3D(entryKey)}>3D</button>
           <button
             className="library-remove-button"
@@ -76,11 +76,11 @@ export function LayoutLibrary() {
   const saved = matches.filter(entry => entry.source === 'project');
   return (
     <details className="control-block library-panel">
-      <summary className="control-block-title"><span>PATCH LIBRARY</span><code>{library.length}</code></summary>
+      <summary className="control-block-title"><span>Patch library</span><code>{library.length}</code></summary>
       <div className="library-list">
         <input type="search" aria-label="Search patches" placeholder="Search patches" value={query} onChange={event => setQuery(event.target.value)} />
-        {builtIns.length > 0 && <section><h4>BUILT-IN</h4>{builtIns.map(renderEntry)}</section>}
-        {saved.length > 0 && <section><h4>PROJECT</h4>{saved.map(renderEntry)}</section>}
+        {builtIns.length > 0 && <section><h4>Built-in</h4>{builtIns.map(renderEntry)}</section>}
+        {saved.length > 0 && <section><h4>Project</h4>{saved.map(renderEntry)}</section>}
       </div>
     </details>
   );

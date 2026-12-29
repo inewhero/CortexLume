@@ -16,12 +16,12 @@ describe('TopBar update indicator', () => {
   it('shows only a verified available update and opens it on click', () => {
     const onOpenUpdate = vi.fn();
     const { rerender } = render(<TopBar update={null} onOpenUpdate={onOpenUpdate} />);
-    expect(screen.queryByText(/UPDATE AVAILABLE/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Update available/)).not.toBeInTheDocument();
     rerender(<TopBar update={{
       status: 'available', currentVersion: '1.2.0', latestVersion: '1.3.0',
       releaseUrl: 'https://github.com/inewhero/CortexLume/releases/tag/v1.3.0',
     }} onOpenUpdate={onOpenUpdate} />);
-    fireEvent.click(screen.getByRole('button', { name: 'UPDATE AVAILABLE v1.3.0' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update available v1.3.0' }));
     expect(onOpenUpdate).toHaveBeenCalledOnce();
   });
 });

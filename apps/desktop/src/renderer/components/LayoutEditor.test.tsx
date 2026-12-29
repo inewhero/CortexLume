@@ -56,10 +56,10 @@ describe('LayoutEditor', () => {
 
   it('keeps grid options collapsed and disables spacing for free placement', () => {
     render(<LayoutEditor />);
-    expect(screen.queryByLabelText('SNAP GRID')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
-    const grid = screen.getByLabelText('SNAP GRID');
-    const spacing = screen.getByLabelText('SPACING MM');
+    expect(screen.queryByLabelText('Snap grid')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/ }));
+    const grid = screen.getByLabelText('Snap grid');
+    const spacing = screen.getByLabelText('Spacing (mm)');
     const diameter = screen.getByLabelText('Optode diameter in millimetres');
     fireEvent.change(diameter, { target: { value: '12' } });
     expect(useProjectStore.getState().project.projectionSettings.optodeRadiusMm).toBe(6);
@@ -113,13 +113,13 @@ describe('LayoutEditor', () => {
 
   it('retains grid settings through a manual editor remount', () => {
     const editor = render(<LayoutEditor />);
-    fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
-    fireEvent.change(screen.getByLabelText('SNAP GRID'), { target: { value: 'Hexagonal' } });
-    fireEvent.change(screen.getByLabelText('SPACING MM'), { target: { value: '6.5' } });
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/ }));
+    fireEvent.change(screen.getByLabelText('Snap grid'), { target: { value: 'Hexagonal' } });
+    fireEvent.change(screen.getByLabelText('Spacing (mm)'), { target: { value: '6.5' } });
     editor.unmount();
     render(<LayoutEditor />);
-    expect(screen.getByLabelText('SNAP GRID')).toHaveValue('Hexagonal');
-    expect(screen.getByLabelText('SPACING MM')).toHaveValue(6.5);
+    expect(screen.getByLabelText('Snap grid')).toHaveValue('Hexagonal');
+    expect(screen.getByLabelText('Spacing (mm)')).toHaveValue(6.5);
   });
 
   it('warns about through-lines without removing valid 25–60 mm channels', () => {
@@ -127,7 +127,7 @@ describe('LayoutEditor', () => {
     state.addOptode('source', [-60, 60]);
     state.addOptode('detector', [-30, 60]);
     render(<LayoutEditor />);
-    fireEvent.change(screen.getByLabelText('MAX'), { target: { value: '60' } });
+    fireEvent.change(screen.getByLabelText('Max'), { target: { value: '60' } });
     fireEvent.click(screen.getByText('Solve Channel'));
     const layout = useProjectStore.getState().project.layouts[0]!;
     const nodes = new Map(layout.optodes.map(o => [o.id, o]));
@@ -164,10 +164,10 @@ describe('LayoutEditor', () => {
     }
     const pairs = () => useProjectStore.getState().project.layouts.find(l => l.id === state.activeLayoutId)!.pairs;
     render(<LayoutEditor />);
-    fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
-    const grid = screen.getByLabelText('SNAP GRID');
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/ }));
+    const grid = screen.getByLabelText('Snap grid');
     const generate = screen.getByRole('button', { name: 'Solve Channel' });
-    expect(screen.getByLabelText('MIN')).toHaveValue(25);
+    expect(screen.getByLabelText('Min')).toHaveValue(25);
     fireEvent.change(grid, { target: { value: 'Triangular' } });
     expect(screen.getByText('Adjacent S/D')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(generate);
@@ -255,8 +255,8 @@ describe('LayoutEditor', () => {
 
   it('places and drags freely, then resumes square snapping', () => {
     render(<LayoutEditor />);
-    fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
-    const grid = screen.getByLabelText('SNAP GRID');
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/ }));
+    const grid = screen.getByLabelText('Snap grid');
     fireEvent.change(grid, { target: { value: 'Free' } });
     backgroundGesture(201.5, 189.25);
     fireEvent.click(screen.getByRole('button', { name: 'Add Source' }));
@@ -285,8 +285,8 @@ describe('LayoutEditor', () => {
 
   it.each(['Triangular', 'Pentagonal', 'Hexagonal'])('aligns %s drag bounds to rendered vertices', (mode) => {
     render(<LayoutEditor />);
-    fireEvent.click(screen.getByRole('button', { name: /ADVANCED/ }));
-    fireEvent.change(screen.getByLabelText('SNAP GRID'), { target: { value: mode } });
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/ }));
+    fireEvent.change(screen.getByLabelText('Snap grid'), { target: { value: mode } });
     backgroundGesture(25, 25, -731, 520);
     const shape = canvas.shape.mock.lastCall![0];
     const { dragBoundFunc } = canvas.group.mock.lastCall![0];

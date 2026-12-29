@@ -148,30 +148,30 @@ export function DigitizerDialog({ mode, targets, scopes, onClose, onPreview, onA
         style={position ? { position: 'fixed', left: position.left, top: position.top } : undefined}
       >
         <header onPointerDown={startDrag} onPointerMove={drag} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
-          <strong>{calibrated ? 'OPTODE CORRESPONDENCE' : 'FIVE-POINT CALIBRATION'}</strong>
-          <div className="dialog-header-actions">{calibrated && <button className="mapping-refresh" title="Recalculate nearest one-to-one mapping" onClick={refreshMappings}>↻ REFRESH</button>}<button aria-label="Close" onClick={onClose}>×</button></div>
+          <strong>{calibrated ? 'Optode correspondence' : 'Five-point calibration'}</strong>
+          <div className="dialog-header-actions">{calibrated && <button className="mapping-refresh" title="Recalculate nearest one-to-one mapping" onClick={refreshMappings}>Refresh</button>}<button aria-label="Close" onClick={onClose}>×</button></div>
         </header>
         <div className="digitizer-dialog-body">
           {!calibrated && <>
             <div className={`digitizer-top-controls ${mode.kind === 'manual' ? 'manual' : ''}`}>
-              <label className="digitizer-unit"><span>COORD. UNIT</span><select value={unit} onChange={(event) => setUnit(event.target.value as typeof unit)}><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></label>
-              {scopes.length > 0 && <label className="mapping-scope"><span>MAP TO</span><select value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">SELECT PATCH OR COMPLETE ARRAY</option>{scopes.map((candidate) => <option value={candidate.id} key={candidate.id}>{candidate.label}, {candidate.targets.length} OPTODE{candidate.targets.length === 1 ? '' : 'S'}</option>)}</select></label>}
+              <label className="digitizer-unit"><span>Units</span><select value={unit} onChange={(event) => setUnit(event.target.value as typeof unit)}><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></label>
+              {scopes.length > 0 && <label className="mapping-scope"><span>Map to</span><select value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">Select patch or array</option>{scopes.map((candidate) => <option value={candidate.id} key={candidate.id}>{candidate.label}, {candidate.targets.length} optode{candidate.targets.length === 1 ? '' : 's'}</option>)}</select></label>}
             </div>
             {mode.kind === 'manual' ? (
               <div className="five-point-grid manual-grid">
-                <div className="grid-head">LANDMARK</div><div className="grid-head">X</div><div className="grid-head">Y</div><div className="grid-head">Z</div>
+                <div className="grid-head">Landmark</div><div className="grid-head">X</div><div className="grid-head">Y</div><div className="grid-head">Z</div>
                 {FIVE_POINT_LABELS.map((label) => { const point = points.find((candidate) => candidate.label === label)!; return <div className="five-point-row" key={label}><strong>{label}</strong>{point.rawPosition.map((value, axis) => <input key={axis} type="number" step="0.1" value={value} onChange={(event) => updateManualCoordinate(point.id, axis, event.target.value)} />)}</div>; })}
               </div>
             ) : (
               <div className="five-point-assignments">
                 <p>Match the five digitized fiducials to the locked template references. Recognized labels are assigned automatically.</p>
-                {FIVE_POINT_LABELS.map((label) => <label key={label}><strong>{label}</strong><select value={assignments[label]} onChange={(event) => setAssignments((current) => ({ ...current, [label]: event.target.value }))}><option value="">SELECT POINT</option>{points.map((point) => <option value={point.id} key={point.id}>{point.label}, {point.rawPosition.map((value) => value.toFixed(2)).join(', ')}</option>)}</select></label>)}
+                {FIVE_POINT_LABELS.map((label) => <label key={label}><strong>{label}</strong><select value={assignments[label]} onChange={(event) => setAssignments((current) => ({ ...current, [label]: event.target.value }))}><option value="">Select point</option>{points.map((point) => <option value={point.id} key={point.id}>{point.label}, {point.rawPosition.map((value) => value.toFixed(2)).join(', ')}</option>)}</select></label>)}
               </div>
             )}
           </>}
           {calibrated && scope && <div className="mapping-confirm-list">
-            <div className="mapping-qc"><strong>{scope.label}</strong><span>RMS 5PT {calibrated.calibration.rmsResidualMm.toFixed(2)} mm</span><span>MEAN MATCH {(mappings.reduce((sum, mapping) => sum + mapping.distanceMm, 0) / mappings.length).toFixed(1)} mm</span></div>
-            <div className="mapping-list-head"><span>PATCH OPTODE</span><span>DIGITIZER POINT</span><span>DIST.</span></div>
+            <div className="mapping-qc"><strong>{scope.label}</strong><span>5-point RMS {calibrated.calibration.rmsResidualMm.toFixed(2)} mm</span><span>Mean match {(mappings.reduce((sum, mapping) => sum + mapping.distanceMm, 0) / mappings.length).toFixed(1)} mm</span></div>
+            <div className="mapping-list-head"><span>Patch optode</span><span>Digitizer point</span><span>Dist.</span></div>
             {scope.targets.map((target) => {
               const mapping = mappings.find((candidate) => candidate.instanceId === target.instanceId && candidate.optodeId === target.optodeId)!;
               return <div className="mapping-list-row" key={`${target.instanceId}:${target.optodeId}`}><strong className={target.type}>{target.label}</strong><select value={mapping.pointId} onChange={(event) => changeMapping(target, event.target.value)}>{availableOptodePoints.map((point) => <option value={point.id} key={point.id}>{point.label}, {point.kind.toUpperCase()}</option>)}</select><code>{mapping.distanceMm.toFixed(1)} mm</code></div>;
@@ -179,7 +179,7 @@ export function DigitizerDialog({ mode, targets, scopes, onClose, onPreview, onA
           </div>}
           {error && <div className="dialog-error">{error}</div>}
         </div>
-        <footer><button onClick={onClose}>CANCEL</button>{calibrated ? <button className="primary" onClick={confirm}>CONFIRM</button> : <button className="primary" disabled={!calibrationReady || !scope} onClick={calibrate}>{mode.kind === 'manual' ? 'CALIBRATE' : 'PREVIEW'}</button>}</footer>
+        <footer><button onClick={onClose}>Cancel</button>{calibrated ? <button className="primary" onClick={confirm}>Confirm</button> : <button className="primary" disabled={!calibrationReady || !scope} onClick={calibrate}>{mode.kind === 'manual' ? 'Calibrate' : 'Preview'}</button>}</footer>
       </section>
     </div>
   ), document.body);

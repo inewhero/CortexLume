@@ -13,11 +13,11 @@ describe('LayoutLibrary built-in overlay', () => {
 
   it('re-solves each built-in with matching geometry and places a copy', () => {
     render(<LayoutLibrary />);
-    fireEvent.click(screen.getByText('PATCH LIBRARY'));
+    fireEvent.click(screen.getByText('Patch library'));
     const search = screen.getByRole('searchbox');
     for (const preset of BUILTIN_PATCH_LAYOUTS) {
       fireEvent.change(search, { target: { value: preset.name } });
-      fireEvent.click(screen.getAllByRole('button', { name: 'EDIT' })[0]!);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
       const { minDistance, maxDistance } = useEditorGrid.getState();
       act(() => useProjectStore.getState().generatePairs(minDistance, maxDistance));
       const state = useProjectStore.getState();
@@ -39,16 +39,16 @@ describe('LayoutLibrary built-in overlay', () => {
   it('shows editable presets with consistent actions', () => {
     render(<LayoutLibrary />);
 
-    fireEvent.click(screen.getByText('PATCH LIBRARY'));
-    expect(screen.getByText('BUILT-IN')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Patch library'));
+    expect(screen.getByText('Built-in')).toBeInTheDocument();
     expect(screen.queryByText(/^10-(5|10|20)\b/)).not.toBeInTheDocument();
     expect(screen.getByTitle('3x5 grid 30 mm')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'EDIT' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
     expect(screen.getAllByRole('button', { name: 'Load to 3D' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
     expect(screen.getAllByRole('button', { name: /Remove .* from library/ })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
 
     const beforeLayouts = useProjectStore.getState().project.layouts.length;
-    fireEvent.click(screen.getAllByRole('button', { name: 'EDIT' })[0]!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
 
     const state = useProjectStore.getState();
     expect(state.project.layouts).toHaveLength(beforeLayouts + 1);

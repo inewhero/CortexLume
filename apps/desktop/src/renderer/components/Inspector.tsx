@@ -92,7 +92,7 @@ export function Inspector() {
   const cortical = channelPath?.corticalContact ?? (scalp ? projectToCorticalContact(scalp) : undefined);
   const depthControl = (
     <label className="parameter-field projection-depth">
-      <span>{pair ? (overrideDepthMm == null ? 'AUTO CHANNEL DEPTH' : 'CHANNEL DEPTH OVERRIDE') : 'PROJECTION DEPTH'}</span>
+      <span>{pair ? (overrideDepthMm == null ? 'Auto depth' : 'Custom depth') : 'Projection depth'}</span>
       <div>
         <input
           type="range"
@@ -130,7 +130,7 @@ export function Inspector() {
         targets: definition.optodes.map((item) => ({ instanceId: candidate.id, optodeId: item.id, label: `P${String(index + 1).padStart(2, '0')} ${item.label}`, type: item.type, rasMm: fitted.get(item.id)! })),
       }];
     });
-    return patches.length > 1 ? [...patches, { id: 'all', label: 'ALL LOADED PATCHES', targets: patches.flatMap((patch) => patch.targets) }] : patches;
+    return patches.length > 1 ? [...patches, { id: 'all', label: 'All patches', targets: patches.flatMap((patch) => patch.targets) }] : patches;
   }, [project.instances, project.layouts, surfaceVerified]);
   const visibleChannelCount = useMemo(() => project.instances
     .filter((candidate) => candidate.visible !== false)
@@ -322,7 +322,7 @@ export function Inspector() {
     <div className="inspector-content">
       <section className="control-block project-control">
         <label className="project-name-field">
-          <span>PROJECT NAME</span>
+          <span>Project name</span>
           <input
             value={project.name}
             maxLength={120}
@@ -347,7 +347,7 @@ export function Inspector() {
           </button>
         ) : (
           <code className="project-file-path" title="This project has not been saved yet.">
-            UNSAVED PROJECT
+            Unsaved project
           </code>
         )}
         <div className="file-actions">
@@ -356,15 +356,15 @@ export function Inspector() {
             newProject(); setToast('New project created.');
           }).catch((error) => {
             setToast(`New project error: ${error instanceof Error ? error.message : String(error)}`);
-          })}>NEW</button>
-          <button onClick={openProject}>OPEN</button>
-          <button className="primary" onClick={saveProject}>SAVE</button>
-          <button aria-expanded={fileAction === 'import'} onClick={() => setFileAction(fileAction === 'import' ? null : 'import')}>IMPORT</button>
-          <button aria-expanded={fileAction === 'export'} onClick={() => setFileAction(fileAction === 'export' ? null : 'export')}>EXPORT</button>
+          })}>New</button>
+          <button onClick={openProject}>Open</button>
+          <button className="primary" onClick={saveProject}>Save</button>
+          <button aria-expanded={fileAction === 'import'} onClick={() => setFileAction(fileAction === 'import' ? null : 'import')}>Import</button>
+          <button aria-expanded={fileAction === 'export'} onClick={() => setFileAction(fileAction === 'export' ? null : 'export')}>Export</button>
         </div>
         {fileAction === 'import' && <div className="project-actions two">
-          <button onClick={importDigitizer}>DIGITIZER</button>
-          <button onClick={openFivePointEntry}>5-POINT</button>
+          <button onClick={importDigitizer}>Digitizer</button>
+          <button onClick={openFivePointEntry}>5-point</button>
         </div>}
         {fileAction === 'export' && <WorkflowExportActions
           disabled={!surfaceVerified || projectOperation != null}
@@ -399,15 +399,15 @@ export function Inspector() {
       {project.instances.length > 0 && <>
 
       <section className="control-block">
-        <div className="control-block-title"><span>PROJECTION</span></div>
+        <div className="control-block-title"><span>Projection</span></div>
         <div className="segmented full-width">
-          <button className={project.projectionSettings.mode === 'scalp' ? 'active' : ''} onClick={() => setProjectionMode('scalp')}>SCALP</button>
-          <button className={project.projectionSettings.mode === 'cortex' ? 'active' : ''} onClick={() => setProjectionMode('cortex')}>CORTEX</button>
+          <button className={project.projectionSettings.mode === 'scalp' ? 'active' : ''} onClick={() => setProjectionMode('scalp')}>Scalp</button>
+          <button className={project.projectionSettings.mode === 'cortex' ? 'active' : ''} onClick={() => setProjectionMode('cortex')}>Cortex</button>
         </div>
       </section>
 
       <section className={`control-block anatomical-coverage-control ${visibleChannelCount === 0 ? 'is-disabled' : ''}`}>
-        <div className="control-block-title"><span>ANATOMICAL COVERAGE</span></div>
+        <div className="control-block-title"><span>Anatomical coverage</span></div>
         <div className="segmented full-width coverage-mode">
           <button
             disabled={visibleChannelCount === 0}
@@ -421,7 +421,7 @@ export function Inspector() {
                 if (!anatomicalCoverageEnabled) setAnatomicalCoverageEnabled(true);
               }
             }}
-          >OVERALL MOSAIC</button>
+          >Overall mosaic</button>
           <button
             disabled={visibleChannelCount === 0}
             aria-pressed={anatomicalCoverageEnabled && anatomicalCoverageMode === 'region'}
@@ -438,7 +438,7 @@ export function Inspector() {
                 if (firstRegionIndex != null) setSelectedCoverageRegion(firstRegionIndex);
               }
             }}
-          >SINGLE REGION</button>
+          >Single region</button>
         </div>
         {anatomicalCoverageEnabled && anatomicalCoverageMode === 'region' && (
           <select
@@ -458,56 +458,56 @@ export function Inspector() {
 
       </>}
       {instance && <section className="control-block selection-block">
-        <div className="control-block-title"><span>SELECTION</span></div>
+        <div className="control-block-title"><span>Selection</span></div>
         {instance && !optode && !pair && (
           <dl>
-            <dt>INSTANCE</dt><dd className="instance-name">{layout?.name ?? '—'}</dd>
-            <dt>ANCHOR MNI</dt><dd>{formatRas(instance.anchorRasMm)}</dd>
-            <dt>EDIT MODE</dt><dd>{instanceEditMode === 'group' ? 'PATCH' : 'SINGLE'}</dd>
+            <dt>Instance</dt><dd className="instance-name">{layout?.name ?? '—'}</dd>
+            <dt>Anchor MNI</dt><dd>{formatRas(instance.anchorRasMm)}</dd>
+            <dt>Edit mode</dt><dd>{instanceEditMode === 'group' ? 'Patch' : 'Single'}</dd>
           </dl>
         )}
         {instance && optode && (
           <>
             <div className="selection-heading">
               <i className={optode.type === 'source' ? 'source-dot' : 'detector-dot'} />
-              <div><strong>{optode.label}</strong><span>{optode.type.toUpperCase()}</span></div>
+              <div><strong>{optode.label}</strong><span>{optode.type}</span></div>
             </div>
             <dl>
-              <dt>SCALP MNI</dt><dd>{formatRas(scalpMni)}</dd>
-              <dt>CORTEX MNI</dt><dd>{formatRas(cortical)}</dd>
-              <dt className="atlas-title">ATLAS PROBABILITY</dt><dd className="atlas-values"><ProbabilityList values={corticalRegions} /></dd>
+              <dt>Scalp MNI</dt><dd>{formatRas(scalpMni)}</dd>
+              <dt>Cortex MNI</dt><dd>{formatRas(cortical)}</dd>
+              <dt className="atlas-title">Atlas probability</dt><dd className="atlas-values"><ProbabilityList values={corticalRegions} /></dd>
             </dl>
-            {override && <button className="wide" onClick={() => resetInstanceOverride(instance.id, optode.id)}>RESET LOCAL OFFSET</button>}
+            {override && <button className="wide" onClick={() => resetInstanceOverride(instance.id, optode.id)}>Reset local offset</button>}
           </>
         )}
         {instance && pair && (
           <>
             <div className="selection-heading channel-selection-heading">
               <i aria-hidden="true" />
-              <div><strong>CH{pair.channelNumber ?? '—'}</strong><span>CHANNEL</span></div>
+              <div><strong>CH{pair.channelNumber ?? '—'}</strong><span>Channel</span></div>
             </div>
             <dl>
-              <dt>SCALP MNI</dt><dd>{formatRas(scalpMni)}</dd>
-              <dt>CORTEX MNI</dt><dd>{formatRas(cortical)}</dd>
-              <dt>TARGET MNI</dt><dd>{formatRas(depthTarget)}</dd>
-              <dt>OPTODE PAIR</dt><dd>{byId.get(pair.sourceId)?.label}—{byId.get(pair.detectorId)?.label}</dd>
+              <dt>Scalp MNI</dt><dd>{formatRas(scalpMni)}</dd>
+              <dt>Cortex MNI</dt><dd>{formatRas(cortical)}</dd>
+              <dt>Target MNI</dt><dd>{formatRas(depthTarget)}</dd>
+              <dt>Optode pair</dt><dd>{byId.get(pair.sourceId)?.label}—{byId.get(pair.detectorId)?.label}</dd>
               {channelPath && <>
-                <dt>S–D DISTANCE</dt><dd>{channelPath.kernel.sourceDetectorDistanceMm.toFixed(1)} mm</dd>
-                <dt>SCALP–CORTEX</dt><dd>{channelPath.kernel.scalpCortexGapMm.toFixed(1)} mm</dd>
+                <dt>S–D distance</dt><dd>{channelPath.kernel.sourceDetectorDistanceMm.toFixed(1)} mm</dd>
+                <dt>Scalp–cortex</dt><dd>{channelPath.kernel.scalpCortexGapMm.toFixed(1)} mm</dd>
               </>}
-              <dt className="atlas-title">ATLAS PROBABILITY</dt><dd className="atlas-values"><ProbabilityList values={corticalRegions} /></dd>
+              <dt className="atlas-title">Atlas probability</dt><dd className="atlas-values"><ProbabilityList values={corticalRegions} /></dd>
             </dl>
             {depthControl}
             {overrideDepthMm != null && <button className="wide depth-reset"
               onClick={() => setPairDepthOverride(instance.id, pair.id, null)}
-            >USE AUTO DEPTH</button>}
+            >Use auto depth</button>}
           </>
         )}
       </section>}
 
       {layout && optode && (
         <section className="control-block pair-list-panel">
-          <div className="control-block-title"><span>CONNECTED CHANNELS</span></div>
+          <div className="control-block-title"><span>Connected channels</span></div>
           <div className="pair-list">
             {layout.pairs
               .filter((item) => item.sourceId === optode.id || item.detectorId === optode.id)
@@ -541,7 +541,7 @@ export function AnatomyLayers({ store }: { store: typeof useProjectStore }) {
 
   return (
     <section className="control-block">
-      <div className="control-block-title"><span>ANATOMY LAYERS</span></div>
+      <div className="control-block-title"><span>Anatomy layers</span></div>
       <div className="layer-list">
         {ANATOMY_LAYERS.map((layer) => {
           const materialLayer = layer.key === 'grayMatter' || layer.key === 'whiteMatter' ? layer.key : null;
@@ -570,7 +570,7 @@ export function AnatomyLayers({ store }: { store: typeof useProjectStore }) {
                 <div className="layer-material-popover" ref={materialPopupRef}>
                   <div className="material-popover-title"><strong>{layer.label}</strong><code>{Math.round(material.opacity * 100)}%</code></div>
                   <label className="material-color-field">
-                    <span>COLOR</span>
+                    <span>Color</span>
                     <input
                       type="color" value={material.color}
                       aria-label={`${layer.label} color`}
@@ -579,7 +579,7 @@ export function AnatomyLayers({ store }: { store: typeof useProjectStore }) {
                     <code>{material.color.toUpperCase()}</code>
                   </label>
                   <label className="material-opacity-field">
-                    <span>OPACITY</span>
+                    <span>Opacity</span>
                     <input
                       type="range" min={5} max={100} step={1}
                       value={Math.round(material.opacity * 100)}

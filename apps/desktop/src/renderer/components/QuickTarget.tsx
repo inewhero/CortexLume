@@ -113,7 +113,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
       >
-        <strong id={`${resultsId}-title`}>QUICK TARGET</strong>
+        <strong id={`${resultsId}-title`}>Neurosynth</strong>
         <code>{expanded ? '−' : '+'}</code>
       </button>}
 
@@ -121,25 +121,25 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
         {target && !showPicker ? (
           <div className="quick-target-active">
             <div className="target-active-head">
-              <div><strong>{target.label}</strong><span>{statistic?.toUpperCase() ?? 'ASSOCIATION Z'}</span></div>
+              <div><strong>{target.label}</strong><span>{statistic?.replaceAll('-', ' ') ?? 'Association Z'}</span></div>
               <div className="target-active-actions">
-                <button type="button" onClick={clearTarget} aria-label={`Clear ${target.label} target`}>CLEAR</button>
+                <button type="button" onClick={clearTarget} aria-label={`Clear ${target.label} target`}>Clear</button>
               </div>
             </div>
             {!compact && target.description && <TargetDescription description={target.description} />}
             <dl className="target-facts">
-              <div><dt>STUDIES</dt><dd>{target.studyCount?.toLocaleString() ?? '—'}</dd></div>
-              <div><dt>SIDE</dt><dd>{target.laterality?.toUpperCase() ?? '—'}</dd></div>
+              <div><dt>Studies</dt><dd>{target.studyCount?.toLocaleString() ?? '—'}</dd></div>
+              <div><dt>Side</dt><dd>{target.laterality ?? '—'}</dd></div>
             </dl>
-            {(target.peakRegions?.length ?? 0) > 0 && <div className="target-regions"><span>PEAK REGIONS</span><ol>{target.peakRegions?.slice(0, 3).map((region) => <li key={region}><span>{region}</span></li>)}</ol></div>}
-            {!compact && <p className="target-guidance"><b>HEATMAP ACTIVE IN 3D ALIGN.</b> Design the S/D geometry below, then place the patch over the highlighted cortex.</p>}
-            <button className="target-change" type="button" onClick={() => { setChanging(true); setQuery(''); void runSearch(''); }}>CHANGE TARGET</button>
+            {(target.peakRegions?.length ?? 0) > 0 && <div className="target-regions"><span>Peak regions</span><ol>{target.peakRegions?.slice(0, 3).map((region) => <li key={region}><span>{region}</span></li>)}</ol></div>}
+            {!compact && <p className="target-guidance">Place the patch over the highlighted cortex in 3D.</p>}
+            <button className="target-change" type="button" onClick={() => { setChanging(true); setQuery(''); void runSearch(''); }}>Change target</button>
           </div>
         ) : (
           <div className="quick-target-picker">
             {(!compact || target) && <div className="target-picker-intro">
-              {!compact && <p>{target ? `Choose a replacement for ${target.label}. The current layout will not change.` : 'Choose a literature-derived cortical target before designing the optode geometry.'}</p>}
-              {target && <button type="button" onClick={() => setChanging(false)}>CANCEL</button>}
+              {!compact && <p>{target ? `Choose a replacement for ${target.label}. The current layout will not change.` : 'Search by cognitive term.'}</p>}
+              {target && <button type="button" onClick={() => setChanging(false)}>Cancel</button>}
             </div>}
             <form role="search" onSubmit={(event) => { event.preventDefault(); void runSearch(); }}>
               <input
@@ -152,11 +152,11 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
                 onChange={(event) => setQuery(event.target.value)}
                 autoComplete="off"
               />
-              <button type="submit" disabled={!available || searchState === 'loading'}>SEARCH NEUROSYNTH</button>
+              <button type="submit" disabled={!available || searchState === 'loading'}>Search</button>
             </form>
-            {!available && <div className="target-status is-muted">QUICK TARGET PACK NOT INSTALLED</div>}
-            {available && searchState === 'loading' && <div className="target-status" role="status">SEARCHING TARGET CATALOG…</div>}
-            {available && searchState === 'ready' && results.length === 0 && <div className="target-status">{query ? 'NO MATCHES. TRY A BROADER TERM.' : 'NO TARGETS IN THIS PACK.'}</div>}
+            {!available && <div className="target-status is-muted">Neurosynth pack not installed</div>}
+            {available && searchState === 'loading' && <div className="target-status" role="status">Searching…</div>}
+            {available && searchState === 'ready' && results.length === 0 && <div className="target-status">{query ? 'No matches. Try a broader term.' : 'No targets in this pack.'}</div>}
             {results.length > 0 && <div className="target-results" id={resultsId} aria-label="Cognitive target results">
               {results.map((item) => <button
                 type="button"
@@ -166,14 +166,14 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
                 onClick={() => void selectTarget(item)}
               >
                 <strong>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</strong>
-                {mapLoadingId === item.id ? <code>LOADING</code> : item.studyCount != null && (
-                  <code>{item.studyCount.toLocaleString('en-US')} {item.studyCount === 1 ? 'STUDY' : 'STUDIES'}</code>
+                {mapLoadingId === item.id ? <code>Loading</code> : item.studyCount != null && (
+                  <code>{item.studyCount.toLocaleString('en-US')} {item.studyCount === 1 ? 'study' : 'studies'}</code>
                 )}
               </button>)}
             </div>}
           </div>
         )}
-        {error && <div className="target-error" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(null); if (failedItem) void selectTarget(failedItem); else void runSearch(); }}>RETRY</button></div>}
+        {error && <div className="target-error" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(null); if (failedItem) void selectTarget(failedItem); else void runSearch(); }}>Retry</button></div>}
       </div>
     </section>
   );

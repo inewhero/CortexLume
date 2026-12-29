@@ -53,7 +53,7 @@ export function TargetPicker({ target, onChange, disabled, onToast }: {
     </div>
     {open && !disabled && <div className="target-options">
       <div className="segmented full-width">
-        <button className={!atlas ? 'active' : ''} onClick={() => { token.current++; setAtlas(false); setError(''); }}>Quick Target</button>
+        <button className={!atlas ? 'active' : ''} onClick={() => { token.current++; setAtlas(false); setError(''); }}>Neurosynth</button>
         <button className={atlas ? 'active' : ''} onClick={() => { token.current++; setAtlas(true); setError(''); }}>Atlas</button>
         <button onClick={() => { token.current++; setImporting(true); }}>NIfTI…</button>
       </div>

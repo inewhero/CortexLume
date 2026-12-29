@@ -250,16 +250,16 @@ export function LayoutEditor() {
           aria-expanded={quickMatrixExpanded}
           onClick={() => setQuickMatrixExpanded((value) => !value)}
         >
-          <span>QUICK MATRIX</span><code>{quickMatrixExpanded ? '−' : '+'}</code>
+          <span>Quick matrix</span><code>{quickMatrixExpanded ? '−' : '+'}</code>
         </button>
         <div className="collapsible-control-body">
           <div className="parameter-grid three">
-            <label><span>X COLS</span><input type="number" min={1} max={12} value={gridColumns} onChange={(event) => setGridColumns(Number(event.target.value))} /></label>
-            <label><span>Y ROWS</span><input type="number" min={1} max={12} value={gridRows} onChange={(event) => setGridRows(Number(event.target.value))} /></label>
-            <label><span>PITCH MM</span><input type="number" min={1} max={100} value={gridPitch} onChange={(event) => setGridPitch(Number(event.target.value))} /></label>
+            <label><span>Columns</span><input type="number" min={1} max={12} value={gridColumns} onChange={(event) => setGridColumns(Number(event.target.value))} /></label>
+            <label><span>Rows</span><input type="number" min={1} max={12} value={gridRows} onChange={(event) => setGridRows(Number(event.target.value))} /></label>
+            <label><span>Pitch (mm)</span><input type="number" min={1} max={100} value={gridPitch} onChange={(event) => setGridPitch(Number(event.target.value))} /></label>
           </div>
           <div className="button-row">
-            <button onClick={reverseOptodeTypes}>REVERSE S / D</button>
+            <button onClick={reverseOptodeTypes}>Swap S/D</button>
             <button className="primary" onClick={() => {
               generateGrid(gridColumns, gridRows, gridPitch);
               if (useProjectStore.getState().project !== project) {
@@ -268,7 +268,7 @@ export function LayoutEditor() {
                 setPan([0, 0]);
                 setQuickMatrixExpanded(false);
               }
-            }}>BUILD {gridColumns}×{gridRows}</button>
+            }}>Build {gridColumns}×{gridRows}</button>
           </div>
         </div>
       </section>
@@ -478,7 +478,7 @@ export function LayoutEditor() {
           aria-expanded={channelSolverExpanded}
           onClick={() => setChannelSolverExpanded((value) => !value)}
         >
-          <span>CHANNEL SOLVER</span><code>{channelSolverExpanded ? '−' : '+'}</code>
+          <span>Channel solver</span><code>{channelSolverExpanded ? '−' : '+'}</code>
         </button>
         <div className="collapsible-control-body">
           <div className="segmented full-width" role="group" aria-label="Channel pairing">
@@ -488,8 +488,8 @@ export function LayoutEditor() {
               onClick={() => useEditorGrid.setState({ solver: 'range' })}>Distance (mm)</button>
           </div>
           {byDistance && <div className="parameter-grid two solver-range">
-            <label><span>MIN</span><input type="number" min={1} max={100} value={minDistance} onChange={(event) => setMinDistance(Number(event.target.value))} /></label>
-            <label><span>MAX</span><input type="number" min={1} max={100} value={maxDistance} onChange={(event) => setMaxDistance(Number(event.target.value))} /></label>
+            <label><span>Min</span><input type="number" min={1} max={100} value={minDistance} onChange={(event) => setMinDistance(Number(event.target.value))} /></label>
+            <label><span>Max</span><input type="number" min={1} max={100} value={maxDistance} onChange={(event) => setMaxDistance(Number(event.target.value))} /></label>
           </div>}
           {byDistance && <div className="button-row">
             <button onClick={() => { setMinDistance(25); setMaxDistance(40); }}>25–40</button>
@@ -501,17 +501,17 @@ export function LayoutEditor() {
       <section className={`control-block collapsible-control${advanced ? ' is-expanded' : ' is-collapsed'}`}>
         <button type="button" className="control-block-title collapsible-control-toggle"
           aria-expanded={advanced} onClick={() => useEditorGrid.setState({ advanced: !advanced })}>
-          <span>ADVANCED</span><code>{advanced ? '−' : '+'}</code>
+          <span>Advanced</span><code>{advanced ? '−' : '+'}</code>
         </button>
         {advanced && (
           <div className="collapsible-control-body">
             <div className="parameter-grid advanced-fields">
-              <label><span>SNAP GRID</span>
+              <label><span>Snap grid</span>
                 <select value={mode} onChange={(event) => useEditorGrid.setState({ mode: event.target.value as GridMode, solver: null })}>
                   {GRID_MODES.map((name) => <option key={name}>{name}</option>)}
                 </select>
               </label>
-              <label><span>SPACING MM</span>
+              <label><span>Spacing (mm)</span>
                 <input type="number" min={2} max={100} step={0.5} disabled={mode === 'Free'}
                   value={spacingDraft} onChange={(event) => {
                     setSpacingDraft(event.target.value);
@@ -522,7 +522,7 @@ export function LayoutEditor() {
                   }}
                   onBlur={() => setSpacingDraft(String(spacing))} />
               </label>
-              <label><span>OPTODE Ø MM</span>
+              <label><span>Optode Ø (mm)</span>
                 <input type="number" min={2} max={30} step={0.5}
                   aria-label="Optode diameter in millimetres"
                   value={diameterDraft ?? Number((optodeRadiusMm * 2).toFixed(1))}
@@ -545,7 +545,7 @@ export function LayoutEditor() {
           aria-expanded={channelIndexExpanded}
           onClick={() => setChannelIndexExpanded((value) => !value)}
         >
-          <span>CHANNEL INDEX</span>
+          <span>Channel index</span>
           <code>{layout.pairs.length}　{channelIndexExpanded ? '−' : '+'}</code>
         </button>
         <div className="collapsible-control-body">

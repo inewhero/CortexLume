@@ -60,32 +60,32 @@ export function BidsSettings() {
         aria-expanded={bidsSettingsExpanded}
         onClick={() => setBidsSettingsExpanded(!bidsSettingsExpanded)}
       >
-        <span>DEVICE</span>
+        <span>Device</span>
         <code>{bidsSettingsExpanded ? '−' : '+'}</code>
       </button>
       <div className="bids-settings-body">
-        <div className="bids-subtitle">DATASET ENTITIES</div>
+        <div className="bids-subtitle">BIDS dataset</div>
         <div className="parameter-grid three">
-          <label data-bids-field="subjectLabel"><span>SUBJECT</span><input value={bidsSettings.subjectLabel} onChange={(event) => setBidsSettings({ subjectLabel: bidsLabel(event.target.value) || '01' })} /></label>
-          <label><span>SESSION</span><input placeholder="optional" value={bidsSettings.sessionLabel} onChange={(event) => setBidsSettings({ sessionLabel: bidsLabel(event.target.value) })} /></label>
-          <label data-bids-field="taskLabel"><span>TASK</span><input value={bidsSettings.taskLabel} onChange={(event) => setBidsSettings({ taskLabel: bidsLabel(event.target.value) || 'layout' })} /></label>
-          <label><span>ACQUISITION</span><input placeholder="optional" value={bidsSettings.acquisitionLabel} onChange={(event) => setBidsSettings({ acquisitionLabel: bidsLabel(event.target.value) })} /></label>
-          <label><span>RUN</span><input type="number" min={1} placeholder="optional" value={bidsSettings.runIndex ?? ''} onChange={(event) => setBidsSettings({ runIndex: event.target.value ? Math.max(1, Number(event.target.value)) : null })} /></label>
+          <label data-bids-field="subjectLabel"><span>Subject</span><input value={bidsSettings.subjectLabel} onChange={(event) => setBidsSettings({ subjectLabel: bidsLabel(event.target.value) || '01' })} /></label>
+          <label><span>Session</span><input placeholder="optional" value={bidsSettings.sessionLabel} onChange={(event) => setBidsSettings({ sessionLabel: bidsLabel(event.target.value) })} /></label>
+          <label data-bids-field="taskLabel"><span>Task</span><input value={bidsSettings.taskLabel} onChange={(event) => setBidsSettings({ taskLabel: bidsLabel(event.target.value) || 'layout' })} /></label>
+          <label><span>Acquisition</span><input placeholder="optional" value={bidsSettings.acquisitionLabel} onChange={(event) => setBidsSettings({ acquisitionLabel: bidsLabel(event.target.value) })} /></label>
+          <label><span>Run</span><input type="number" min={1} placeholder="optional" value={bidsSettings.runIndex ?? ''} onChange={(event) => setBidsSettings({ runIndex: event.target.value ? Math.max(1, Number(event.target.value)) : null })} /></label>
         </div>
 
-        <div className="bids-subtitle">INSTRUMENT PROFILE</div>
+        <div className="bids-subtitle">Instrument</div>
         <div className="parameter-grid two">
-          <label data-bids-field="manufacturer"><span>MANUFACTURER</span><input value={deviceProfile.manufacturer} onChange={(event) => setDeviceProfile({ manufacturer: event.target.value })} onBlur={() => { if (!deviceProfile.manufacturer.trim()) setDeviceProfile({ manufacturer: 'Shimadzu' }); }} /></label>
-          <label data-bids-field="model"><span>MODEL</span><input value={deviceProfile.model} onChange={(event) => setDeviceProfile({ model: event.target.value })} onBlur={() => { if (!deviceProfile.model.trim()) setDeviceProfile({ model: 'LABNIRS' }); }} /></label>
-          <label data-bids-field="wavelengthsNm"><span>WAVELENGTHS NM</span><input value={wavelengthDraft} onChange={(event) => setWavelengthDraft(event.target.value)} onBlur={commitWavelengths} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
+          <label data-bids-field="manufacturer"><span>Manufacturer</span><input value={deviceProfile.manufacturer} onChange={(event) => setDeviceProfile({ manufacturer: event.target.value })} onBlur={() => { if (!deviceProfile.manufacturer.trim()) setDeviceProfile({ manufacturer: 'Shimadzu' }); }} /></label>
+          <label data-bids-field="model"><span>Model</span><input value={deviceProfile.model} onChange={(event) => setDeviceProfile({ model: event.target.value })} onBlur={() => { if (!deviceProfile.model.trim()) setDeviceProfile({ model: 'LABNIRS' }); }} /></label>
+          <label data-bids-field="wavelengthsNm"><span>Wavelengths (nm)</span><input value={wavelengthDraft} onChange={(event) => setWavelengthDraft(event.target.value)} onBlur={commitWavelengths} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
           <label data-bids-field="measurementType">
-            <span>MEASUREMENT</span>
+            <span>Measurement</span>
             <select value={deviceProfile.measurementType} onChange={(event) => setDeviceProfile({ measurementType: event.target.value as DeviceProfile['measurementType'] })}>
               {BIDS_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
-          <label data-bids-field="units"><span>UNITS</span><input value={deviceProfile.units} onChange={(event) => setDeviceProfile({ units: event.target.value })} onBlur={() => { if (!deviceProfile.units.trim()) setDeviceProfile({ units: 'V' }); }} /></label>
-          <label data-bids-field="samplingFrequencyHz"><span>SAMPLING HZ</span><input type="number" min={0.001} step="any" placeholder="required" value={deviceProfile.samplingFrequencyHz ?? ''} onChange={(event) => setDeviceProfile({ samplingFrequencyHz: event.target.value ? Math.max(0.001, Number(event.target.value)) : null })} /></label>
+          <label data-bids-field="units"><span>Units</span><input value={deviceProfile.units} onChange={(event) => setDeviceProfile({ units: event.target.value })} onBlur={() => { if (!deviceProfile.units.trim()) setDeviceProfile({ units: 'V' }); }} /></label>
+          <label data-bids-field="samplingFrequencyHz"><span>Sampling (Hz)</span><input type="number" min={0.001} step="any" placeholder="required" value={deviceProfile.samplingFrequencyHz ?? ''} onChange={(event) => setDeviceProfile({ samplingFrequencyHz: event.target.value ? Math.max(0.001, Number(event.target.value)) : null })} /></label>
         </div>
       </div>
     </section>
