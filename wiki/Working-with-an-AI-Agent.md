@@ -6,6 +6,8 @@ The intended handoff is simple:
 
 > Describe the scientific target and array constraints → let the Agent generate and evaluate candidates → inspect the selected project in the CortexLume GUI.
 
+![Reviewing projected contacts in the desktop workspace](./media/cortex.png)
+
 ## Install and connect
 
 Send this prompt to your local coding agent:

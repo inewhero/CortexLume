@@ -2,6 +2,8 @@
 
 The optional CortexLume example dataset provides ready-to-open projects and matching input files for learning the main workflows. It is distributed separately from the application so the installer remains compact.
 
+![Quick-start example loaded in 3D Align](./media/example.png)
+
 ## Download and prepare
 
 1. Open the [latest CortexLume release](https://github.com/inewhero/CortexLume/releases/latest).
@@ -52,7 +54,7 @@ Open `five-point-calibrated.cortexlume` first if you want to inspect the complet
 To repeat the workflow:
 
 1. Open `five-point-input.cortexlume`.
-2. Choose **Info Panel → Workflow → Import → 5-Point**.
+2. Choose **Info Panel → Import → 5-point**.
 3. Set the coordinate unit to **mm** and map the calibration to P01.
 4. Enter the Nz, Iz, LPA, RPA, and Cz rows from `data/five_points.tsv`.
 5. Choose **Calibrate** and inspect the new derived patch in **Patch Library**.
@@ -66,7 +68,7 @@ The source patch is preserved and hidden rather than overwritten.
 To repeat the import:
 
 1. Open `polhemus-input.cortexlume`.
-2. Choose **Info Panel → Workflow → Import → Digitizer** and select `polhemus_full_array.eeg`.
+2. Choose **Info Panel → Import → Digitizer** and select `polhemus_full_array.eeg`.
 3. Confirm **m** as the coordinate unit.
 4. Assign the first five points to Nz, Iz, LPA, RPA, and Cz.
 5. Map the remaining 15 points to P01 and choose **Preview**.
@@ -84,7 +86,7 @@ Open `nifti-visual-target.cortexlume` to inspect the mapped reference project. T
 To repeat validation:
 
 1. Open `nifti-import-input.cortexlume`.
-2. Choose **Info Panel → Workflow → Import → NIfTI Map**.
+2. Choose **Optode Design → Choose target → NIfTI…**.
 3. Declare **MNI152 · FSL / legacy Neurosynth 2 mm**.
 4. Select `data/bilateral_visual_target_z.nii.gz`.
 5. Review the recognized grid, affine diagnostics, value range, and non-zero voxel count.

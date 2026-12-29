@@ -1,5 +1,7 @@
 # Installation and First Launch
 
+![First launch with the starter array](./media/design.png)
+
 ## Install the Windows application
 
 1. Open the [latest CortexLume release](https://github.com/inewhero/CortexLume/releases/latest).
@@ -27,7 +29,7 @@ Download `CortexLume-<version>-examples.zip` from the release page and extract i
 - `04-digitizer-polhemus`: full-array digitizer correspondence;
 - `05-nifti-functional-target`: validated NIfTI functional target.
 
-Open a `.cortexlume` file with **Info Panel → Workflow → Project → Open**.
+Open a `.cortexlume` file with **Info Panel → Open**.
 
 ## Portable build
 

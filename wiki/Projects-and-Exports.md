@@ -1,5 +1,7 @@
 # Projects and Exports
 
+![Export menu with Setup PDF, BrainNet and AtlasViewer](./media/exports.png)
+
 ## Save an editable project
 
 Set a clear **Project Name**, then choose **Info Panel → Save**. CortexLume writes a `.cortexlume` archive containing editable layouts, independent 3D patch instances, projection settings, functional targets, digitizer sessions, device settings, and planning provenance.
@@ -10,7 +12,7 @@ Keep `.cortexlume` as the master design file. Exports are downstream snapshots a
 
 ## Print a setup sheet
 
-Show the patches you need in **3D Align**, then select **Export → Setup PDF**. Print the single A4 page in color or grayscale.
+Show the patches you need in **3D Align**, then select **Export → Setup PDF**. The saved PDF opens in your default viewer. Print the single A4 page in color or grayscale.
 
 - Match each focus view to its patch ID. Use the labeled scalp landmarks and faint 10–10 lines for orientation.
 - Read the overview from left to right as left, anterior, top, posterior and right. Outlines show the visible arrays.

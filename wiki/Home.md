@@ -2,7 +2,9 @@
 
 CortexLume is a Windows workstation for designing fNIRS source–detector arrays, placing them on a template head, checking functional and anatomical coverage, validating digitized geometry, and exporting results for downstream analysis.
 
-[Watch the desktop demo (17 seconds)](./media/CortexLume.mp4)
+[Watch the desktop demo (1080p)](./media/CortexLume.mp4)
+
+![Optode Design, 3D Align and Info Panel with a Motor patch](./media/aligned.png)
 
 ## Start here
 

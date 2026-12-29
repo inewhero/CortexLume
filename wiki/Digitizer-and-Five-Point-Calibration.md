@@ -2,13 +2,15 @@
 
 Digitizer workflows compare measured head-space coordinates with a patch already placed in CortexLume. Load the relevant patch or patches into **3D Align** before choosing either import command.
 
+![Five-point calibration entry dialog](./media/digitizer.png)
+
 ## Five-point landmarks
 
 CortexLume uses **Nz, Iz, LPA, RPA, and Cz**. These five corresponding template and measured landmarks define a similarity transform with rotation, translation, and uniform scale.
 
 ### Enter five points manually
 
-1. Choose **Info Panel → Workflow → Import → 5-Point**.
+1. Choose **Info Panel → Import → 5-point**.
 2. Select the coordinate unit: mm, cm, or m.
 3. Under **Map To**, choose one loaded patch or the complete loaded array.
 4. Enter X, Y, and Z for Nz, Iz, LPA, RPA, and Cz.
@@ -18,7 +20,7 @@ The calibrated geometry is stored as a new derived patch in **Patch Library**. T
 
 ## Import a digitizer file
 
-Choose **Info Panel → Workflow → Import → Digitizer**. CortexLume accepts `.csv`, `.tsv`, `.txt`, `.json`, `.pos`, `.hsp`, `.elp`, and `.eeg` coordinate files, including common delimited MNE/Polhemus exports. The parser suggests a unit, but confirm it before calibration.
+Choose **Info Panel → Import → Digitizer**. CortexLume accepts `.csv`, `.tsv`, `.txt`, `.json`, `.pos`, `.hsp`, `.elp`, and `.eeg` coordinate files, including common delimited MNE/Polhemus exports. The parser suggests a unit, but confirm it before calibration.
 
 1. Assign the imported points corresponding to Nz, Iz, LPA, RPA, and Cz. Recognized landmark labels are filled automatically.
 2. Choose whether the acquisition belongs to one loaded patch or **All Loaded Patches**.

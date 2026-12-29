@@ -1,28 +1,28 @@
-<div align="center">
-  <img src="./apps/desktop/assets/icon.png" alt="CortexLume" width="100" height="100">
-</div>
-
-# CortexLume
-
 [![Latest release](https://img.shields.io/github/v/release/inewhero/CortexLume?display_name=tag&sort=semver)](https://github.com/inewhero/CortexLume/releases/latest)
 [![PsyArXiv Preprint](https://img.shields.io/badge/PsyArXiv-Preprint-337ab7)](https://osf.io/preprints/psyarxiv/nx5st_v1)
 [![User Wiki](https://img.shields.io/badge/Wiki-User_Guide-2f6f8f?logo=github)](https://github.com/inewhero/CortexLume/wiki)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/inewhero/CortexLume)
 
-Design fNIRS arrays, place optodes on a template head and inspect cortical coverage offline. Export a one-page setup sheet for the lab or take the geometry into your analysis tools.
+CortexLume is an offline fNIRS workstation for designing optode arrays, aligning patches on a template head and checking cortical coverage. Print a one-page setup guide or export geometry for analysis.
 
-[![CortexLume showing a 5 × 3 patch aligned to the Motor target](./screenshots/motor.png)](./wiki/media/CortexLume.mp4)
+[![Watch the CortexLume walkthrough in 1080p](./screenshots/motor.png)](./wiki/media/CortexLume.mp4)
 
-[Watch the desktop demo (MP4)](./wiki/media/CortexLume.mp4) | [User guide](./wiki/Home.md) | [Example projects](./examples/README.md)
+[Watch the walkthrough in 1080p](./wiki/media/CortexLume.mp4)
 
 ## Get started
 
-**Windows** — Run `CortexLume-*-win-x64-Setup.exe` from the [latest release](https://github.com/inewhero/CortexLume/releases/latest). For Linux, see the [development preview](./docs/LINUX.md).
+Download the [Windows installer](https://github.com/inewhero/CortexLume/releases/latest) and run `CortexLume-*-win-x64-Setup.exe`. For Linux, see the [development preview](./docs/LINUX.md).
 
-1. Choose a Neurosynth target or import a NIfTI map.
-2. Use the starter array, edit a patch or choose one from the library. Solve channels after editing.
-3. Select **Place in 3D**, review the fit and save your project.
+Choose a target, check the starter array and select **Place in 3D**. Follow the [user guide](./wiki/Home.md) or open an [example project](./examples/README.md).
 
-[Exports and Setup PDF](./wiki/Projects-and-Exports.md) | [Local MCP setup](./AGENT_README.md) | [Development and scientific resources](./docs/Development.md)
+### Install with your AI coding agent
+
+Give your local coding agent this prompt.
+
+```text
+Install CortexLume for Windows and connect its local MCP server using
+https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md
+```
 
 ## License
 
