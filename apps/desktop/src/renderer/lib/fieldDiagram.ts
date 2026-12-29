@@ -1,6 +1,6 @@
 import type { CortexLumeProject, Vec2 } from '@cortexlume/contracts';
 import * as THREE from 'three';
-import { fittedOptodePositions, threeFromRas } from './geometry';
+import { effectiveUv, fittedOptodePositions, threeFromRas } from './geometry';
 import { channelLabelFractions } from './channelDrawing';
 
 export function printPatches(project: CortexLumeProject) {
@@ -33,16 +33,41 @@ export function printPatches(project: CortexLumeProject) {
 
 type Patch = ReturnType<typeof printPatches>[number];
 
-// The unit orthographic frustum maps one millimetre to one diagram unit.
-export function planarLayout({ layout, points, camera }: Patch) {
+// Fit a single rotation to the camera image. Keep the physical template
+// distances even when scalp curvature or digitization changes the contacts.
+export function planarLayout({ layout, points, camera, instance }: Patch) {
+  const samples = points.map(({ id, point }) => {
+    const [u, v] = effectiveUv(layout, instance, id);
+    const { x, y } = point.clone().applyMatrix4(camera.matrixWorldInverse);
+    return { u, v, x, y };
+  });
+  const mean = (key: keyof (typeof samples)[number]) =>
+    samples.reduce((sum, p) => sum + p[key], 0) / samples.length;
+  const u0 = mean('u'),
+    v0 = mean('v'),
+    x0 = mean('x'),
+    y0 = mean('y');
+  let dot = 0,
+    cross = 0;
+  for (const { u, v, x, y } of samples) {
+    dot += (u - u0) * (x - x0) + (v - v0) * (y - y0);
+    cross += (u - u0) * (y - y0) - (v - v0) * (x - x0);
+  }
+  const angle = Math.atan2(cross, dot),
+    c = Math.cos(angle),
+    s = Math.sin(angle);
   return {
     ...layout,
-    optodes: points.map(({ point, ...optode }) => {
-      const p = point.clone().project(camera);
-      const uvMm: Vec2 = [p.x, -p.y];
-      return { ...optode, uvMm };
+    optodes: layout.optodes.map((node, i) => {
+      const { u, v } = samples[i]!;
+      const uvMm: Vec2 = [u * c - v * s, -u * s - v * c];
+      return { ...node, uvMm };
     }),
   };
+}
+
+export function channelWidth(spacing: number, dense: boolean) {
+  return THREE.MathUtils.clamp(spacing * (dense ? 0.026 : 0.035), 1.35, 5);
 }
 
 // Project the physical RAS axes into camera space, with screen Y pointing down.
@@ -128,7 +153,7 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
     const x = bounds(0),
       y = bounds(1);
     const width = Math.min(cell - 100, 1290),
-      height = 565;
+      height = layout.pairs.length > 2 * layout.optodes.length ? 602 : 565;
     const scale = Math.min(Math.max(10, width - 100) / x.span, (height - 85) / y.span);
     const points = layout.optodes.map((o) => ({
       ...o,
@@ -139,8 +164,8 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
     let spacing = 175;
     for (const [j, a] of points.entries())
       for (const b of points.slice(j + 1)) spacing = Math.min(spacing, Math.hypot(a.x - b.x, a.y - b.y));
-    const radius = Math.min(39, Math.max(5, spacing * 0.23));
-    const font = Math.min(34, Math.max(10, spacing * 0.235));
+    const radius = Math.min(39, Math.max(5, spacing * 0.215));
+    const font = Math.min(34, Math.max(10, spacing * 0.2155));
     const fractions = channelLabelFractions(layout);
     const label = (
       s: string,
@@ -169,7 +194,7 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
       a: positions.get(pair.sourceId)!,
       b: positions.get(pair.detectorId)!,
     }));
-    ctx.lineWidth = spacing < 100 ? 2 : 3.5;
+    ctx.lineWidth = channelWidth(spacing, edges.length > 2 * points.length);
     ctx.strokeStyle = spacing < 100 ? '#68767a' : '#48565a';
     ctx.beginPath();
     for (const { a, b } of edges) {
@@ -197,8 +222,8 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
       Math.abs(a.x - b.x) < a.w + b.w + 1 && Math.abs(a.y - b.y) < a.h + b.h + 1;
     function positionLabels(size: number) {
       const remaining = pending.map(({ number, candidates }) => {
-        const w = size * (number.length * 0.28 + 0.1),
-          h = size * 0.49;
+        const w = size * (number.length * 0.23 + 0.085),
+          h = size * 0.46;
         const choices = candidates
           .map((p) => ({ ...p, w, h }))
           .filter((p) => !blocks.some((q) => overlaps(p, q)));
@@ -220,15 +245,15 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
     }
     let size = font;
     let labels = pending.length <= 200 ? positionLabels(size) : null;
-    while (!labels && size > font * 0.74 && pending.length <= 200) {
+    while (!labels && size > font * 0.56 && pending.length <= 200) {
       size *= 0.93;
       labels = positionLabels(size);
     }
     if (!labels) {
       size = font;
       labels = pending.map(({ number, candidates }) => {
-        const w = size * (number.length * 0.28 + 0.1),
-          h = size * 0.49;
+        const w = size * (number.length * 0.23 + 0.085),
+          h = size * 0.46;
         const choices = candidates.map((p) => ({ ...p, w, h }));
         const p = choices.find((c) => !blocks.some((b) => overlaps(c, b))) ?? choices[0]!;
         blocks.push(p);
@@ -238,7 +263,11 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
     for (const { x, y, w, h, number } of labels) {
       ctx.fillStyle = '#fff';
       ctx.fillRect(x - w, y - h, 2 * w, 2 * h);
-      label(number, x, y, size, '#18252a', w * 2);
+      ctx.fillStyle = '#10171a';
+      ctx.font = '600 ' + size + 'px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(number, x, y, w * 1.9);
     }
     for (const p of points) {
       const source = p.type === 'source';

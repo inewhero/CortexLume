@@ -28,6 +28,8 @@ export function placementSheet(project: CortexLumeProject) {
     2360,
     178,
   );
+  c.fillStyle = '#778388';
+  c.fillRect(120, 222, 2240, 2);
   drawFieldViews(c, patches);
   drawDiagrams(c, patches);
   // Record the midline from front to back, then the two preauricular points.
@@ -41,15 +43,14 @@ export function placementSheet(project: CortexLumeProject) {
   c.beginPath();
   order.forEach((name, i) => {
     const x = 120 + i * 456;
-    c.fillText(name, x, 2720);
-    c.moveTo(x + c.measureText(name).width + 18, 2725);
-    c.lineTo(x + 416, 2725);
+    c.fillText(name, x, 2780);
+    c.moveTo(x + c.measureText(name).width + 18, 2785);
+    c.lineTo(x + 416, 2785);
   });
   c.stroke();
-  c.fillText('Comments', 120, 2870);
   c.strokeStyle = '#9aa4a6';
   c.beginPath();
-  for (const y of [3030, 3195, 3360]) {
+  for (const y of [2940, 3080, 3220, 3360]) {
     c.moveTo(120, y);
     c.lineTo(2360, y);
   }

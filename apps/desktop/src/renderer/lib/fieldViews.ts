@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Vec3 } from '@cortexlume/contracts';
 import { threeFromRas } from './geometry';
 import { getFieldModel } from './fieldModel';
-import { directionBoxes, drawDirections, type printPatches } from './fieldDiagram';
+import { channelWidth, type printPatches } from './fieldDiagram';
 
 const rows = [
   'Fp1 Fpz Fp2',
@@ -16,18 +16,7 @@ const rows = [
   'PO7 PO5 PO3 PO1 POz PO2 PO4 PO6 PO8',
   'O1 Oz O2',
 ].map((row) => row.split(' '));
-const grid = [
-  ...rows,
-  ...Array.from({ length: 9 }, (_, i) => rows.slice(1, -1).map((row) => row[i]!)),
-  ['Nz', 'Fpz', 'AFz'],
-  ['Iz', 'Oz', 'POz'],
-  ['LPA', 'T7'],
-  ['RPA', 'T8'],
-  ['Fp1', 'AF7'],
-  ['Fp2', 'AF8'],
-  ['O1', 'PO7'],
-  ['O2', 'PO8'],
-];
+const grid = [...rows, ...Array.from({ length: 9 }, (_, i) => rows.slice(1, -1).map((row) => row[i]!))];
 const vector = (p: Vec3) => new THREE.Vector3(...threeFromRas(p));
 
 // Render from the verified scalp independently of the user's current layers,
@@ -36,34 +25,30 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
   const { head, markers } = getFieldModel();
   const contacts = patches;
   const marks = new Map(markers.map((m) => [m.label, vector(head.projectScalp(m.rasMm))]));
-  // Circular sections in 3D, sampled before projection so each camera can
-  // discard the far side while keeping the visible portion of an edge.
-  const sections = grid.flatMap((row) =>
-    row.slice(1).flatMap((name, i) => {
-      const a = marks.get(row[i]!),
-        b = marks.get(name);
-      if (!a || !b) return [];
-      const mid = a.clone().lerp(b, 0.5);
-      const arc = vector(head.projectScalp([mid.x, -mid.z, mid.y])).sub(mid);
-      const along = b.clone().sub(a).normalize();
-      arc.addScaledVector(along, -arc.dot(along));
-      const rise = arc.length(),
-        half = a.distanceTo(b) / 2;
-      const radius = rise > 0 ? (half * half + rise * rise) / (2 * rise) : 0;
-      const angle = Math.atan2(half, radius - rise);
-      arc.normalize();
-      return [
-        Array.from({ length: 25 }, (_, k) => {
-          if (rise < 0.15 || rise >= half) return a.clone().lerp(b, k / 24);
-          const t = angle * (k / 12 - 1);
-          return mid
-            .clone()
-            .addScaledVector(along, radius * Math.sin(t))
-            .addScaledVector(arc, rise + radius * (Math.cos(t) - 1));
-        }).map((point) => ({ point, surface: vector(head.projectScalp([point.x, -point.z, point.y])) })),
-      ];
-    }),
-  );
+  // Use one continuous spline per meridian or parallel, including its endpoints.
+  const sections = grid.map((row, index) => {
+    const names = [...row];
+    if (index >= rows.length && index < rows.length + 9) {
+      const column = index - rows.length;
+      if (column === 4) {
+        names.unshift('Nz', 'Fpz');
+        names.push('Oz', 'Iz');
+      }
+      if (column === 0 || column === 8) {
+        names.unshift(column ? 'Fp2' : 'Fp1');
+        names.push(column ? 'O2' : 'O1');
+      }
+    }
+    if (row[0] === 'T7') {
+      names.unshift('LPA');
+      names.push('RPA');
+    }
+    const controls = names.flatMap((name) => (marks.has(name) ? [marks.get(name)!] : []));
+    if (controls.length < 2) return [];
+    return new THREE.CatmullRomCurve3(controls)
+      .getPoints(24 * (controls.length - 1))
+      .map((point) => ({ point, surface: vector(head.projectScalp([point.x, -point.z, point.y])) }));
+  });
   const center = new THREE.Vector3(0, -12, 12);
 
   const scene = new THREE.Scene();
@@ -88,6 +73,76 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
     camera.right = (half * w) / h;
     camera.top = half;
     camera.bottom = -half;
+    if (focus) {
+      const visible = (p: THREE.Vector3, axis: THREE.Vector3) =>
+        !head.scalpBvh.raycastFirst(
+          new THREE.Ray(p.clone().addScaledVector(axis, 0.8), axis),
+          THREE.DoubleSide,
+        );
+      const landmarks = FIVE_POINT_LABELS.flatMap((n) => (marks.has(n) ? [marks.get(n)!] : []));
+      // Zoom alone cannot reveal a landmark behind the scalp. Search nearby
+      // bearings first and prefer views retaining every contact.
+      const initial = dir.clone();
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      let best = -1;
+      search: for (let degrees = 0; degrees <= 80; degrees += 5) {
+        for (let k = 0; k < (degrees ? 24 : 1); k++) {
+          const t = (k * Math.PI) / 12,
+            a = (degrees * Math.PI) / 180;
+          const axis = initial
+            .clone()
+            .multiplyScalar(Math.cos(a))
+            .addScaledVector(right, Math.cos(t) * Math.sin(a))
+            .addScaledVector(up, Math.sin(t) * Math.sin(a));
+          if (landmarks.filter((p) => visible(p, axis)).length < 2) continue;
+          const count = focus.points.filter((p) => visible(p.point, axis)).length;
+          if (count > best) {
+            best = count;
+            dir = axis;
+          }
+          if (count === focus.points.length) break search;
+        }
+      }
+      camera.position.copy(focus.anchor).addScaledVector(dir, 400);
+      camera.up.copy(up);
+      camera.lookAt(focus.anchor);
+      camera.updateMatrixWorld();
+      focus.camera.copy(camera);
+      focus.camera.left = -1;
+      focus.camera.right = 1;
+      focus.camera.top = 1;
+      focus.camera.bottom = -1;
+      focus.camera.updateProjectionMatrix();
+      const local = (p: THREE.Vector3) => p.clone().applyMatrix4(camera.matrixWorldInverse);
+      const nodes = focus.points.map((o) => local(o.point));
+      const refs = landmarks.filter((p) => visible(p, dir)).map(local);
+      let frame = Infinity,
+        mx = 0,
+        my = 0;
+      for (let i = 0; i < refs.length; i++)
+        for (const b of refs.slice(i + 1)) {
+          const bounds = new THREE.Box3().setFromPoints([...nodes, refs[i]!, b]);
+          const size = bounds.getSize(new THREE.Vector3()),
+            mid = bounds.getCenter(new THREE.Vector3());
+          const height = Math.max(138, span * 0.84, (size.x * h) / (w * 0.8), size.y / 0.82);
+          const dx =
+            Math.sign(mid.x) * Math.max(0, Math.abs(mid.x) - (((height * w) / h) * 0.8 - size.x) / 2);
+          const dy = Math.sign(mid.y) * Math.max(0, Math.abs(mid.y) - (height * 0.82 - size.y) / 2);
+          if (height + 0.3 * Math.hypot(dx, dy) < frame) {
+            frame = height + 0.3 * Math.hypot(dx, dy);
+            mx = dx;
+            my = dy;
+          }
+        }
+      if (Number.isFinite(frame)) {
+        span = frame;
+        camera.left = mx - (span * w) / h / 2;
+        camera.right = mx + (span * w) / h / 2;
+        camera.top = my + span / 2;
+        camera.bottom = my - span / 2;
+      }
+    }
     camera.updateProjectionMatrix();
     if (!focus) {
       const at = dir.y === 1 ? center : new THREE.Vector3(0, -22, 12);
@@ -136,14 +191,14 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       ctx.fillStyle = '#101718';
       ctx.fillText(name, p.x, p.y);
     }
-    ctx.strokeStyle = '#748183';
-    ctx.lineWidth = detail ? 2.3 : 1.8;
+    ctx.strokeStyle = '#9ba6a8';
+    ctx.lineWidth = detail ? 1.7 : 1.3;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
     for (const section of sections) {
       let connected = false;
-      // A circular section can dip under a fold. Test visibility from its
+      // A spline can dip under a fold. Test visibility from its
       // nearest scalp contact, but draw the original arc without kinks.
       for (const { point, surface } of section) {
         const p = projectPoint(point, surface);
@@ -155,7 +210,7 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       }
     }
     ctx.stroke();
-    ctx.fillStyle = '#435253';
+    ctx.fillStyle = '#697779';
     for (const point of marks.values()) {
       const p = projectPoint(point);
       if (!p) continue;
@@ -163,27 +218,55 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       ctx.arc(p.x, p.y, detail ? 5 : 3, 0, 2 * Math.PI);
       ctx.fill();
     }
-    const directions = focus ? directionBoxes(camera, x + w / 2, y + h / 2, w / 2 - 36, h / 2 - 36, 30) : [];
-    const obstacles: (Point & { halfWidth: number; halfHeight: number })[] = directions.map((p) => ({
-      ...p,
-      halfWidth: 27,
-      halfHeight: 27,
-    }));
+    const obstacles: (Point & { halfWidth: number; halfHeight: number })[] = [];
+    const captions: { label: string; center: Point; top: number }[] = [];
     for (const patch of contacts) {
       if (detail && patch !== focus) continue;
       const coords = new Map(patch.points.map((o) => [o.id, projectPoint(o.point)]));
       const spacing = layoutSpacing(patch.layout.pairs);
-      for (const pair of patch.layout.pairs) {
-        const long = pair.nominalDistanceMm > spacing * 1.4;
-        ctx.strokeStyle = long ? '#526067' : '#292f34';
-        ctx.lineWidth = detail ? (long ? 2.6 : 4.5) : long ? 1.5 : 2.5;
-        line(coords.get(pair.sourceId), coords.get(pair.detectorId));
-      }
-      const radius = detail ? Math.max(11, Math.min(26, (0.31 * spacing * h) / span)) : 9;
+      if (!detail) {
+        const points = [...coords.values()]
+          .filter((q): q is Point => !!q)
+          .sort((a, b) => a.x - b.x || a.y - b.y);
+        const halfHull = (ordered: Point[]) => {
+          const edge: Point[] = [];
+          for (const p of ordered) {
+            while (edge.length >= 2) {
+              const a = edge[edge.length - 2]!,
+                b = edge[edge.length - 1]!;
+              if ((b.x - a.x) * (p.y - a.y) > (b.y - a.y) * (p.x - a.x)) break;
+              edge.pop();
+            }
+            edge.push(p);
+          }
+          return edge.slice(0, -1);
+        };
+        const hull = halfHull(points).concat(halfHull(points.reverse()));
+        if (hull.length) {
+          ctx.beginPath();
+          for (const p of hull) ctx.lineTo(p.x, p.y);
+          ctx.closePath();
+          ctx.strokeStyle = '#26383e';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        }
+      } else
+        for (const pair of patch.layout.pairs) {
+          const long = pair.nominalDistanceMm > spacing * 1.4;
+          ctx.strokeStyle = long ? '#526067' : '#292f34';
+          ctx.lineWidth = channelWidth(
+            (spacing * h) / span,
+            long || patch.layout.pairs.length > 2 * coords.size,
+          );
+          line(coords.get(pair.sourceId), coords.get(pair.detectorId));
+        }
+      const radius = detail
+        ? Math.max(11, Math.min(26, (0.31 * spacing * h) / span))
+        : Math.min(7, ((spacing * h) / span) * 0.24);
       for (const opt of patch.points) {
         const p = coords.get(opt.id);
         if (!p) continue;
-        if (detail) obstacles.push({ ...p, halfWidth: radius, halfHeight: radius });
+        obstacles.push({ ...p, halfWidth: radius, halfHeight: radius });
         const source = opt.type === 'source';
         ctx.beginPath();
         if (source) ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
@@ -194,10 +277,10 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
         ctx.lineWidth = detail ? 2.5 : 2;
         ctx.stroke();
 
-        if (detail && radius >= 15) {
+        if (detail && radius >= 11) {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.font = 'bold 27px Arial';
+          ctx.font = 'bold ' + Math.min(27, radius * 1.03) + 'px Arial';
           ctx.fillStyle = source ? '#fff' : '#0b2033';
           ctx.fillText(opt.label, p.x, p.y, radius * 1.86);
         }
@@ -206,8 +289,28 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
         const p = projectPoint(patch.anchor);
         if (p) {
           const edge = Math.min(...[...coords.values()].flatMap((q) => (q ? [q.y] : [])));
-          if (Number.isFinite(edge)) tag({ x: p.x, y: Math.max(y + 18, edge - 31) }, patch.number, 28);
+          if (Number.isFinite(edge)) captions.push({ label: patch.number, center: p, top: edge });
         }
+      }
+    }
+    for (const { label, center, top } of captions) {
+      const candidates: Point[] = [];
+      for (let dx = x + 33; dx <= x + w - 33; dx += 8) {
+        for (let dy = y + 18; dy <= y + h - 18; dy += 8) {
+          if (
+            obstacles.every(
+              (o) => Math.abs(dx - o.x) > o.halfWidth + 32 || Math.abs(dy - o.y) > o.halfHeight + 17,
+            )
+          ) {
+            candidates.push({ x: dx, y: dy });
+          }
+        }
+      }
+      const distance = (p: Point) => Math.hypot(p.x - center.x, p.y - top + 30);
+      const at = candidates.sort((a, b) => distance(a) - distance(b))[0];
+      if (at) {
+        tag(at, label, 28);
+        obstacles.push({ ...at, halfWidth: 32, halfHeight: 17 });
       }
     }
     if (detail) {
@@ -256,7 +359,7 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
         tag(position, name, 32);
       }
     }
-    if (detail) drawDirections(ctx, directions, 30);
+
     ctx.restore();
     ctx.fillStyle = '#17272c';
     ctx.textAlign = 'center';
