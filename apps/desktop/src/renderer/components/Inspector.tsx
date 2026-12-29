@@ -1,3 +1,4 @@
+import { PatchName } from './PatchName';
 import { selectionAtlas } from '../lib/selectionAtlas';
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -479,7 +480,7 @@ export function Inspector() {
         <div className="control-block-title"><span>Selection</span></div>
         {instance && !optode && !pair && (
           <dl>
-            <dt>Instance</dt><dd className="instance-name">{layout?.name ?? '—'}</dd>
+            <dt>Instance</dt><dd className="instance-name">{layout && <PatchName layout={layout} label="Instance name" />}</dd>
             <dt>Anchor MNI</dt><dd>{formatRas(instance.anchorRasMm)}</dd>
             <dt>Edit mode</dt><dd>{instanceEditMode === 'group' ? 'Patch' : 'Single'}</dd>
           </dl>

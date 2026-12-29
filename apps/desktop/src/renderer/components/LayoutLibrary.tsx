@@ -1,3 +1,4 @@
+import { PatchName } from './PatchName';
 import { useState } from 'react';
 import type { LayoutDefinition } from '@cortexlume/contracts';
 import { useEditorGrid } from '../lib/editorGrid';
@@ -43,7 +44,8 @@ export function LayoutLibrary() {
         <span className="library-preview" title={`${layout.optodes.length} optodes, ${layout.pairs.length} channels`}>
           <PatchPreview layout={layout} />
         </span>
-        <strong title={layout.name}>{builtIn ? layout.name.replace('Shimadzu LIGHTNIRS ', 'Shimadzu ') : layout.name}</strong>
+        {builtIn ? <strong title={layout.name}>{layout.name.replace('Shimadzu LIGHTNIRS ', 'Shimadzu ')}</strong>
+          : <PatchName layout={layout} label="Library patch name" />}
         <div className="library-card-actions">
           <button onClick={() => {
             if (!copyLayoutToEditor(entryKey)) return;

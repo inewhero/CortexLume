@@ -258,6 +258,7 @@ interface ProjectStore {
   setDeviceProfile(profile: Partial<DeviceProfile>): void;
   setBidsSettings(settings: Partial<BidsSettings>): void;
   renameActiveLayout(name: string): void;
+  renamePatch(id: string, name: string): void;
   setEditorTool(tool: EditorTool): void;
   selectOptode(optodeId: string | null): void;
   addOptode(type: OptodeType, uvMm: Vec2): void;
@@ -687,14 +688,15 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
         bidsSettings: { ...state.project.bidsSettings, ...settings },
       },
     })),
-    renameActiveLayout: (name) => {
+    renameActiveLayout: (name) => get().renamePatch(get().activeLayoutId, name),
+    renamePatch: (layoutId, name) => {
       const normalized = name.trim();
       if (!normalized) {
         set({ toast: 'Layout name cannot be empty.' });
         return;
       }
       set((state) => {
-        const current = state.project.layouts.find((layout) => layout.id === state.activeLayoutId);
+        const current = state.project.layouts.find((layout) => layout.id === layoutId);
         if (!current || current.name === normalized) return state;
         const renamed = { ...current, name: normalized, updatedAt: now() };
         return {
@@ -704,10 +706,9 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
             layouts: state.project.layouts.map((layout) => layout.id === current.id ? renamed : layout),
           },
           library: state.library.map((entry) => entry.source === 'project' && entry.layout.id === current.id
-            ? projectEntry(structuredClone(renamed))
+            ? projectEntry({ ...entry.layout, name: normalized, updatedAt: renamed.updatedAt })
             : entry),
-          pastLayouts: [...state.pastLayouts.slice(-49), current],
-          futureLayouts: [],
+          ...(layoutId === state.activeLayoutId ? { pastLayouts: [...state.pastLayouts.slice(-49), current], futureLayouts: [] } : {}),
           projectRevision: state.projectRevision + 1,
         };
       });
@@ -867,6 +868,8 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
           layouts: state.project.layouts.map((layout) => layout.id === current.id ? previous : layout),
           verifiedResults: [],
         },
+        library: state.library.map(entry => entry.source === 'project' && entry.layout.id === current.id
+          ? projectEntry({ ...entry.layout, name: previous.name }) : entry),
         pastLayouts: state.pastLayouts.slice(0, -1),
         futureLayouts: [current, ...state.futureLayouts],
         projectRevision: state.projectRevision + 1,
@@ -883,6 +886,8 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
           layouts: state.project.layouts.map((layout) => layout.id === current.id ? next : layout),
           verifiedResults: [],
         },
+        library: state.library.map(entry => entry.source === 'project' && entry.layout.id === current.id
+          ? projectEntry({ ...entry.layout, name: next.name }) : entry),
         pastLayouts: [...state.pastLayouts, current],
         futureLayouts: state.futureLayouts.slice(1),
         projectRevision: state.projectRevision + 1,

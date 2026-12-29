@@ -395,6 +395,7 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .channel-index-3d:hover, .channel-index-3d.active { color: #f3f5f3; background: #263134; border-color: #f0c653; box-shadow: 0 0 0 2px #f0c65366; }
 .foreground-tooltip { width: 264px; white-space: normal; isolation: isolate; }
 .empty-probability { color: var(--muted); font: var(--text-body)/1.4 var(--font-ui); }
+.reference-label[hidden] { display: none; }
 .reference-label { display: inline-block; padding: 1px 3px; color: #e8ecea; background: #21282bd9; border: 1px solid #536064; font: 7px "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
 .landmark-label { color: #151719; background: #e6b84a; border-color: #806311; font-weight: 800; font-size: 8px; }
 
@@ -712,3 +713,11 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
   .target-import-dialog { width: calc(100vw - 20px); }
   .target-import-fields { grid-template-columns: 1fr; }
 }
+
+.library-card .patch-name, .instance-name .patch-name {
+  min-width: 0; width: 100%; min-height: 24px; padding: 2px;
+  background: transparent; border: 1px solid transparent; text-overflow: ellipsis;
+  font: 700 var(--text-body)/1.35 var(--font-ui); text-align: inherit;
+}
+.library-card .patch-name:hover, .instance-name .patch-name:hover { border-color: var(--line); }
+.library-card .patch-name:focus, .instance-name .patch-name:focus { background: white; border-color: var(--accent); }

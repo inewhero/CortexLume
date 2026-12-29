@@ -1,7 +1,8 @@
+import { markerOccluded } from '../lib/markerOcclusion';
 import { selectionAtlas } from '../lib/selectionAtlas';
 import { registerFieldModel } from '../lib/fieldModel';
 import { Html, Line, OrbitControls, useGLTF } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
@@ -588,17 +589,36 @@ function midpoint3(a: Vec3, b: Vec3): Vec3 {
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 }
 
-function ReferenceMarkers({ landmarks }: { landmarks: LandmarkFile['points'] }) {
+function ReferenceLabel({ label, five, hidden }: {
+  label: string; five: boolean; hidden: (camera: THREE.Camera) => boolean;
+}) {
+  const span = useRef<HTMLSpanElement>(null);
+  const previous = useRef(new THREE.Matrix4().makeScale(0, 0, 0));
+  useFrame(({ camera }) => {
+    if (!span.current || previous.current.equals(camera.matrixWorld)) return;
+    previous.current.copy(camera.matrixWorld);
+    span.current.hidden = hidden(camera);
+  });
+  useEffect(() => { previous.current.makeScale(0, 0, 0); }, [hidden]);
+  return <Html position={[3, 3, 0]} zIndexRange={[1200, 200]} style={{ pointerEvents: 'none' }}>
+    <span ref={span} className={`reference-label ${five ? 'landmark-label' : ''}`}>{label}</span>
+  </Html>;
+}
+
+function ReferenceMarkers({ landmarks, surfaces }: { landmarks: LandmarkFile['points']; surfaces: THREE.BufferGeometry[] }) {
   const visibility = useProjectStore((state) => state.anatomyVisibility);
   return (
     <group>
       {landmarks.filter((point) => point.system === 'five-point' ? visibility.fivePoint : visibility.tenTen).map((point) => {
         const isFivePoint = point.system === 'five-point';
+        const anchor = new THREE.Vector3(...point.threeMm);
+        const hidden = (camera: THREE.Camera) => markerOccluded(camera, anchor, surfaces);
         return (
           <group
             key={point.label}
             position={point.threeMm}
             userData={(isFivePoint || visibility.pointLabels) ? {
+              markerOccluded: hidden,
               scientificScreenshotLabel: {
                 label: point.label,
                 position: point.threeMm,
@@ -616,11 +636,7 @@ function ReferenceMarkers({ landmarks }: { landmarks: LandmarkFile['points'] }) 
               />
             </mesh>
             {(isFivePoint || visibility.pointLabels) && (
-              <>
-                <Html position={[3, 3, 0]} zIndexRange={[1200, 200]} style={{ pointerEvents: 'none' }}>
-                  <span className={`reference-label ${isFivePoint ? 'landmark-label' : ''}`}>{point.label}</span>
-                </Html>
-              </>
+              <ReferenceLabel label={point.label} five={isFivePoint} hidden={hidden} />
             )}
           </group>
         );
@@ -768,7 +784,10 @@ function AnatomicalHead({ landmarks, onReady, onBlank }: {
       )} scalp={visibility.scalp && (
         <AnatomySurface geometry={scalpGeometry} renderOrder={2} color="#cdb49b" opacity={0.16} />
       )} />
-      <ReferenceMarkers landmarks={landmarks} />
+      <ReferenceMarkers landmarks={landmarks} surfaces={[
+        ...(visibility.grayMatter && appearance.grayMatter.opacity > 0 ? [grayGeometry] : []),
+        ...(visibility.whiteMatter && appearance.whiteMatter.opacity > 0 ? [whiteGeometry] : []),
+      ]} />
     </group>
   );
 }

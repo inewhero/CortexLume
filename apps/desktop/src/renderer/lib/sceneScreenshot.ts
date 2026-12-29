@@ -179,7 +179,7 @@ function compositeScientificLabels(
   camera.updateMatrixWorld(true);
   scene.traverse((object) => {
     const definition = screenshotLabel(object.userData.scientificScreenshotLabel);
-    if (!definition) return;
+    if (!definition || object.userData.markerOccluded?.(camera)) return;
     const projected = new THREE.Vector3().fromArray(definition.position).project(camera);
     if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y) || !Number.isFinite(projected.z)
       || projected.z < -1 || projected.z > 1) return;

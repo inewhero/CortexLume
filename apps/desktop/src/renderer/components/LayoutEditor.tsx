@@ -1,3 +1,4 @@
+import { PatchName } from './PatchName';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
 import type { Vec2 } from '@cortexlume/contracts';
@@ -48,12 +49,11 @@ export function LayoutEditor() {
   const [quickMatrixExpanded, setQuickMatrixExpanded] = useState(false);
   const [channelSolverExpanded, setChannelSolverExpanded] = useState(true);
   const [channelIndexExpanded, setChannelIndexExpanded] = useState(false);
-  const [layoutNameDraft, setLayoutNameDraft] = useState('');
   const {
     project, activeLayoutId, selectedOptodeId, pastLayouts, futureLayouts, toast,
     selectOptode, addOptode, moveOptode, deleteSelectedOptode,
     generateGrid, reverseOptodeTypes, generatePairs, updatePairChannelNumber,
-    undoLayout, redoLayout, continueNumbering, setOptodeRadius, renameActiveLayout,
+    undoLayout, redoLayout, continueNumbering, setOptodeRadius,
   } = useProjectStore();
   const layout = project.layouts.find((item) => item.id === activeLayoutId);
   const optodeRadiusMm = project.projectionSettings.optodeRadiusMm ?? 3.6;
@@ -95,10 +95,6 @@ export function LayoutEditor() {
     gesture.current = null;
     setSolutions(new Map());
   }, [layout?.id]);
-
-  useEffect(() => {
-    setLayoutNameDraft(layout?.name ?? '');
-  }, [layout?.id, layout?.name]);
 
   useEffect(() => {
     if (!menu) return;
@@ -275,24 +271,7 @@ export function LayoutEditor() {
 
       <div className="module-summary">
         <div className="layout-name-editor">
-          <input
-            aria-label="Layout name"
-            title={layoutNameDraft}
-            value={layoutNameDraft}
-            maxLength={80}
-            onChange={(event) => setLayoutNameDraft(event.target.value)}
-            onBlur={() => {
-              renameActiveLayout(layoutNameDraft);
-              setLayoutNameDraft(layoutNameDraft.trim() || layout.name);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur();
-              if (event.key === 'Escape') {
-                setLayoutNameDraft(layout.name);
-                event.currentTarget.blur();
-              }
-            }}
-          />
+          <PatchName layout={layout} label="Layout name" />
           <span>{layout.optodes.length} optodes　{layout.pairs.length} channels</span>
         </div>
         <div className="history-controls">

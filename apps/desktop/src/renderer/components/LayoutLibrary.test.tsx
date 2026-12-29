@@ -11,6 +11,31 @@ describe('LayoutLibrary built-in overlay', () => {
   beforeEach(() => useProjectStore.getState().newProject());
   afterEach(cleanup);
 
+  it('renames the stored patch in place and keeps placed copies independent', () => {
+    const state = useProjectStore.getState();
+    state.renameActiveLayout('Motor');
+    state.saveLayoutToLibrary();
+    const id = state.placeLayout(state.activeLayoutId);
+    render(<LayoutLibrary />);
+    fireEvent.click(screen.getByText('Patch library'));
+    const input = screen.getByLabelText('Library patch name');
+    input.focus();
+    fireEvent.change(input, { target: { value: 'Discard' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input).toHaveValue('Motor');
+    input.focus();
+    fireEvent.change(input, { target: { value: '  Temporal  ' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByLabelText('Library patch name')).toHaveValue('Temporal');
+    const project = useProjectStore.getState().project;
+    const placed = project.instances.find(i => i.id === id)!;
+    expect(project.layouts.find(l => l.id === placed.definitionId)?.name).toBe('Motor P01');
+    act(() => state.renamePatch(placed.definitionId, 'Right'));
+    expect(screen.getByLabelText('Library patch name')).toHaveValue('Temporal');
+    act(() => state.undoLayout());
+    expect(screen.getByLabelText('Library patch name')).toHaveValue('Motor');
+  });
+
   it('re-solves each built-in with matching geometry and places a copy', () => {
     render(<LayoutLibrary />);
     fireEvent.click(screen.getByText('Patch library'));
