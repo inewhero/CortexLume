@@ -1430,15 +1430,18 @@ export function HeadViewport() {
         onClick={() => { void takeScientificScreenshot(); }}
       />
       {/* WebGL-owning module updates use a full document reload in development. */}
-      <Canvas
-        onPointerMissed={() => selectInstance(selectedInstanceId, null)}
-        onCreated={registerScreenshotRenderer}
-        camera={{ position: [215, 138, -300], fov: 39 }}
-        dpr={[1, 1.6]}
-        gl={{ antialias: true }}
-      >
-        <HeadScene landmarks={landmarks} surfaceRevision={surfaceRevision} onSurfacesReady={() => setSurfaceRevision((value) => value + 1)} />
-      </Canvas>
+      <div className="scene-frame">
+        <Canvas
+          resize={{ debounce: 0 }}
+          onPointerMissed={() => selectInstance(selectedInstanceId, null)}
+          onCreated={registerScreenshotRenderer}
+          camera={{ position: [215, 138, -300], fov: 39 }}
+          dpr={[1, 1.6]}
+          gl={{ antialias: true }}
+        >
+          <HeadScene landmarks={landmarks} surfaceRevision={surfaceRevision} onSurfacesReady={() => setSurfaceRevision((value) => value + 1)} />
+        </Canvas>
+      </div>
     </div>
   );
 }

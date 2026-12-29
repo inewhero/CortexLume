@@ -93,11 +93,24 @@ input:focus, select:focus { border-color: #2b3437; outline: 1px solid #2b3437; o
 .window-controls button:hover { color: #fff; background: #3b4447; }
 .window-controls .window-close:hover { background: #b63d35; }
 
-.workspace { min-width: 0; min-height: 0; display: grid; gap: 1px; background: #858e8c; transition: grid-template-columns 300ms cubic-bezier(.22, .72, .18, 1); }
-.workspace-panel { min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: 40px minmax(0, 1fr); background: var(--surface); transition: opacity 180ms ease, transform 300ms cubic-bezier(.22, .72, .18, 1), visibility 0s; }
-.workspace-panel.panel-left.is-collapsed { opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-14px); transition: opacity 150ms ease, transform 260ms ease, visibility 0s 300ms; }
-.workspace-panel.panel-right.is-collapsed { opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(14px); transition: opacity 150ms ease, transform 260ms ease, visibility 0s 300ms; }
-.workspace-panel.is-open { opacity: 1; visibility: visible; transform: translateX(0); }
+.workspace {
+  --left-width: clamp(360px, 28vw, 440px);
+  --right-width: clamp(300px, 22vw, 350px);
+  --left-space: var(--left-width);
+  --right-space: var(--right-width);
+  --slide: 200ms;
+  min-width: 0; min-height: 0; display: flex; gap: 1px; overflow: hidden; background: #858e8c;
+}
+.workspace:has(.panel-left.is-collapsed) { --left-space: 0px; }
+.workspace:has(.panel-right.is-collapsed) { --right-space: 0px; }
+.workspace-panel { min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: 40px minmax(0, 1fr); background: var(--surface); }
+.panel-left, .panel-right {
+  flex: none;
+  transition: margin var(--slide) cubic-bezier(.2,.7,.2,1), visibility 0s;
+}
+.panel-left { width: var(--left-width); margin-left: calc(var(--left-space) - var(--left-width)); }
+.panel-right { width: var(--right-width); margin-right: calc(var(--right-space) - var(--right-width)); }
+.workspace-panel.is-collapsed { visibility: hidden; pointer-events: none; transition-delay: 0s, var(--slide); }
 .panel-chrome {
   display: flex;
   align-items: center;
@@ -119,14 +132,14 @@ input:focus, select:focus { border-color: #2b3437; outline: 1px solid #2b3437; o
 .panel-title { font-size: var(--text-heading); letter-spacing: .055em; }
 .panel-body { min-width: 0; min-height: 0; overflow: hidden; }
 .scroll-panel { width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; padding: 10px; scrollbar-color: #8a9390 #e5e7e4; scrollbar-width: thin; }
-.panel-center { position: relative; }
+.panel-center { position: relative; flex: 1; isolation: isolate; }
 .panel-center .panel-body { background: #171d1f; }
 .boundary-toggle { position: absolute; z-index: 12; top: 50%; width: 24px; min-height: 62px; padding: 0; color: #dde2e0; background: #242c2ff2; border-color: #697477; transform: translateY(-50%); font-size: 18px; font-weight: 400; }
 .boundary-left { left: -1px; border-left: 0; }
 .boundary-right { right: -1px; border-right: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace, .workspace-panel { transition-duration: 1ms; }
+  .workspace { --slide: 0ms; }
 }
 
 .module-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 8px 0; }
@@ -276,6 +289,14 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
   letter-spacing: 0.08em;
 }
 .panel-left .workspace-loading { height: 360px; background: #f1f3f1; }
+/* Grow the WebGL surface before revealing it, shrink after the slide.
+   Only the clipping viewport changes width during the transition. */
+.scene-frame {
+  --scene-width: calc(100vw - var(--left-space) - var(--right-space) - 2px);
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 100%;
+  width: var(--scene-width); min-width: var(--scene-width);
+  transition: width 0s var(--slide);
+}
 .head-viewport canvas { display: block; }
 .viewport-overlay { position: absolute; z-index: 5; pointer-events: none; }
 .viewport-overlay button { pointer-events: auto; }

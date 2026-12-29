@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { BidsSettings } from './components/BidsSettings';
 import { Inspector } from './components/Inspector';
 import { LayoutLibrary } from './components/LayoutLibrary';
@@ -53,11 +53,6 @@ export function App() {
   const [leftVisible, setLeftVisible] = useState(true);
   const [rightVisible, setRightVisible] = useState(true);
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
-  const columns = useMemo(() => [
-    leftVisible ? 'clamp(360px, 28vw, 440px)' : '0px',
-    'minmax(460px, 1fr)',
-    rightVisible ? 'clamp(300px, 22vw, 350px)' : '0px',
-  ].join(' '), [leftVisible, rightVisible]);
 
   useEffect(() => {
     let active = true;
@@ -116,7 +111,7 @@ export function App() {
           setToast(`Update error: ${error instanceof Error ? error.message : String(error)}`);
         })}
       />
-      <main className="workspace" style={{ gridTemplateColumns: columns }}>
+      <main className="workspace">
         <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible}>
           <div className="scroll-panel">
             <TargetPicker target={manualTarget} onChange={setManualTarget} disabled={busy || placing} onToast={setToast} />
