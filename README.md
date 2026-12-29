@@ -5,15 +5,13 @@
 
 CortexLume is an offline fNIRS workstation for designing optode arrays, aligning patches on a template head and checking cortical coverage. Print a one-page setup guide or export geometry for analysis.
 
-[![Watch the CortexLume walkthrough in 1080p](./screenshots/motor.png)](./wiki/media/CortexLume.mp4)
-
-[Watch the walkthrough in 1080p](./wiki/media/CortexLume.mp4)
+<video controls src="./wiki/media/CortexLume.mp4" width="100%"></video>
 
 ## Get started
 
 Download the [Windows installer](https://github.com/inewhero/CortexLume/releases/latest) and run `CortexLume-*-win-x64-Setup.exe`. For Linux, see the [development preview](./docs/LINUX.md).
 
-Choose a target, check the starter array and select **Place in 3D**. Follow the [user guide](./wiki/Home.md) or open an [example project](./examples/README.md).
+Choose a target, check the starter array and select Place in 3D. Follow the [user guide](./wiki/Home.md) or open an [example project](./examples/README.md).
 
 ### Install with your AI coding agent
 
