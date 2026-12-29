@@ -647,6 +647,13 @@ function registerIpc(): void {
     if (choice.canceled || !choice.filePath) return null;
     if (path.extname(choice.filePath).toLowerCase() !== '.pdf') throw new Error('Choose a PDF file.');
     await atomicWrite(choice.filePath, fieldPdf(image.toBitmap()));
+    const openError = await shell.openPath(choice.filePath).catch(() => 'PDF viewer unavailable');
+    if (openError) {
+      await dialog.showMessageBox({
+        type: 'warning', message: 'Setup PDF saved, but could not open the viewer.',
+        detail: choice.filePath,
+      });
+    }
     return choice.filePath;
   }, { maxPayloadBytes: IPC_SCREENSHOT_MAX_PAYLOAD_BYTES });
 
