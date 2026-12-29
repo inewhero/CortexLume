@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { CortexLumeProject, Vec3 } from '@cortexlume/contracts';
+import type { Vec3 } from '@cortexlume/contracts';
 import { fittedOptodePositions, threeFromRas } from './geometry';
 import { getFieldModel } from './fieldModel';
-import type { FieldMeasurements } from './fieldMeasurements';
+import type { printPatches } from './fieldDiagram';
 
 const rows = [
   'Fp1 Fpz Fp2',
@@ -31,36 +31,47 @@ const vector = (p: Vec3) => new THREE.Vector3(...threeFromRas(p));
 
 // Render from the verified scalp independently of the user's current layers,
 // projection, camera and selection. Draw symbols in page pixels for print.
-export function drawFieldViews(
-  ctx: CanvasRenderingContext2D,
-  project: CortexLumeProject,
-  data: FieldMeasurements,
-  selected: string | null,
-) {
+export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnType<typeof printPatches>) {
   const { head, markers } = getFieldModel();
-  const patches = project.instances.flatMap((instance, i) => {
-    if (!instance.visible) return [];
-    const layout = project.layouts.find((l) => l.id === instance.definitionId)!;
-    const positions = fittedOptodePositions(layout, instance);
-    const refs = data.patches.find((p) => p.instanceId === instance.id)!.optodes;
-    const points = layout.optodes.map((o) => ({
-      ...o,
-      point: vector(positions.get(o.id)!),
-      ref: refs.some((r) => r.optodeId === o.id),
-    }));
-    return [
-      {
-        id: instance.id,
-        number: 'P' + String(i + 1).padStart(2, '0'),
-        points,
-        layout,
-        anchor: vector(instance.anchorRasMm),
-      },
-    ];
+  const contacts = patches.map((patch) => {
+    const fitted = fittedOptodePositions(patch.layout, patch.instance);
+    return {
+      ...patch,
+      anchor: vector(patch.instance.anchorRasMm),
+      points: patch.layout.optodes.map((o) => ({ ...o, point: vector(fitted.get(o.id)!) })),
+    };
   });
-  const focus = patches.find((p) => p.id === selected) ?? patches[0]!;
+  const marks = new Map(markers.map((m) => [m.label, vector(head.projectScalp(m.rasMm))]));
+  // Circular sections in 3D, sampled before projection so each camera can
+  // discard the far side while keeping the visible portion of an edge.
+  const sections = grid.flatMap((row) =>
+    row.slice(1).flatMap((name, i) => {
+      const a = marks.get(row[i]!),
+        b = marks.get(name);
+      if (!a || !b) return [];
+      const mid = a.clone().lerp(b, 0.5);
+      const arc = vector(head.projectScalp([mid.x, -mid.z, mid.y])).sub(mid);
+      const along = b.clone().sub(a).normalize();
+      arc.addScaledVector(along, -arc.dot(along));
+      const rise = arc.length(),
+        half = a.distanceTo(b) / 2;
+      const radius = rise > 0 ? (half * half + rise * rise) / (2 * rise) : 0;
+      const angle = Math.atan2(half, radius - rise);
+      arc.normalize();
+      return [
+        Array.from({ length: 25 }, (_, k) => {
+          if (rise < 0.15 || rise >= half) return a.clone().lerp(b, k / 24);
+          const t = angle * (k / 12 - 1);
+          return mid
+            .clone()
+            .addScaledVector(along, radius * Math.sin(t))
+            .addScaledVector(arc, rise + radius * (Math.cos(t) - 1));
+        }).map((point) => ({ point, surface: vector(head.projectScalp([point.x, -point.z, point.y])) })),
+      ];
+    }),
+  );
   const center = new THREE.Vector3(0, -12, 12);
-  const axis = focus.anchor.clone().sub(center).normalize();
+
   const scene = new THREE.Scene();
   const material = new THREE.MeshStandardMaterial({ color: 0xd7d9d9, roughness: 1, side: THREE.DoubleSide });
   const key = new THREE.DirectionalLight(0xffffff, 1.65);
@@ -74,12 +85,12 @@ export function drawFieldViews(
     h: number,
     dir: THREE.Vector3,
     span: number,
-    detail = false,
-    net = false,
+    focus?: (typeof contacts)[number],
   ) {
     const half = span / 2;
     const camera = new THREE.OrthographicCamera((-half * w) / h, (half * w) / h, half, -half, 1, 1000);
-    const at = detail ? focus.anchor : net ? center : new THREE.Vector3(0, -22, 12);
+    const detail = !!focus;
+    const at = focus?.anchor ?? (dir.y === 1 ? center : new THREE.Vector3(0, -22, 12));
     camera.position.copy(at).addScaledVector(dir, 400);
     if (Math.abs(dir.y) > 0.94) camera.up.set(0, 0, -1);
     camera.lookAt(at);
@@ -92,12 +103,15 @@ export function drawFieldViews(
     ctx.rect(x, y, w, h);
     ctx.clip();
     ctx.drawImage(gl.domElement, x, y, w, h);
-    const projectPoint = (p: THREE.Vector3) => {
+    const projectPoint = (p: THREE.Vector3, surface = p) => {
       const q = p.clone().project(camera);
       if (
         Math.abs(q.x) > 1 ||
         Math.abs(q.y) > 1 ||
-        head.scalpBvh.raycastFirst(new THREE.Ray(p.clone().addScaledVector(dir, 0.8), dir), THREE.DoubleSide)
+        head.scalpBvh.raycastFirst(
+          new THREE.Ray(surface.clone().addScaledVector(dir, 0.8), dir),
+          THREE.DoubleSide,
+        )
       )
         return null;
       return { x: x + ((q.x + 1) * w) / 2, y: y + ((1 - q.y) * h) / 2 };
@@ -110,7 +124,7 @@ export function drawFieldViews(
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
-    const used: Point[] = [];
+
     function tag(p: Point, name: string, size: number) {
       ctx.font = 'bold ' + size + 'px Arial';
       ctx.textAlign = 'center';
@@ -120,27 +134,35 @@ export function drawFieldViews(
       ctx.strokeText(name, p.x, p.y);
       ctx.fillStyle = '#101718';
       ctx.fillText(name, p.x, p.y);
-      used.push(p);
     }
-    const marks = new Map(markers.map((m) => [m.label, projectPoint(vector(head.projectScalp(m.rasMm)))]));
-    if (detail) {
-      ctx.fillStyle = '#303c40';
-      for (const p of marks.values()) {
-        if (!p) continue;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
-        ctx.strokeStyle = 'white';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.fill();
+    ctx.strokeStyle = '#687677';
+    ctx.lineWidth = detail ? 2.9 : 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const section of sections) {
+      let connected = false;
+      // A circular section can dip under a fold. Test visibility from its
+      // nearest scalp contact, but draw the original arc without kinks.
+      for (const { point, surface } of section) {
+        const p = projectPoint(point, surface);
+        if (p) {
+          if (connected) ctx.lineTo(p.x, p.y);
+          else ctx.moveTo(p.x, p.y);
+        }
+        connected = !!p;
       }
     }
-    if (net) {
-      ctx.strokeStyle = '#495353';
-      ctx.lineWidth = 3;
-      for (const row of grid) row.slice(1).forEach((b, i) => line(marks.get(row[i]!), marks.get(b)));
+    ctx.stroke();
+    ctx.fillStyle = '#435253';
+    for (const point of marks.values()) {
+      const p = projectPoint(point);
+      if (!p) continue;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, detail ? 5 : 3, 0, 2 * Math.PI);
+      ctx.fill();
     }
-    for (const patch of patches) {
+    for (const patch of contacts) {
       if (detail && patch !== focus) continue;
       const coords = new Map(patch.points.map((o) => [o.id, projectPoint(o.point)]));
       ctx.strokeStyle = '#292f34';
@@ -161,8 +183,8 @@ export function drawFieldViews(
         ctx.strokeStyle = source ? '#2c1711' : '#0b3551';
         ctx.lineWidth = 3;
         ctx.stroke();
-        used.push(p);
-        if (detail && (opt.ref || radius >= 20)) {
+
+        if (detail && radius >= 15) {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.font = 'bold 25px Arial';
@@ -170,30 +192,12 @@ export function drawFieldViews(
           ctx.fillText(opt.label, p.x, p.y, radius * 1.86);
         }
       }
-      if (!detail && !net && patches.length > 1) {
+      if (!detail && patches.length > 1) {
         const p = projectPoint(patch.anchor);
         if (p) {
           const edge = Math.min(...[...coords.values()].flatMap((q) => (q ? [q.y] : [])));
           if (Number.isFinite(edge)) tag({ x: p.x, y: Math.max(y + 18, edge - 31) }, patch.number, 28);
         }
-      }
-    }
-    for (const [name, p] of marks) {
-      if (!p || (!net && !detail)) continue;
-      const offsets = detail
-        ? ([
-            [0, -25],
-            [0, 26],
-            [42, 0],
-            [-42, 0],
-          ] as const)
-        : ([[0, 0]] as const);
-      for (const [dx, dy] of offsets) {
-        const label = { x: p.x + dx, y: p.y + dy };
-        if (label.x < x + 33 || label.x > x + w - 33 || label.y < y + 15 || label.y > y + h - 15) continue;
-        if (used.some((q) => Math.abs(q.x - label.x) < 58 && Math.abs(q.y - label.y) < 42)) continue;
-        tag(label, name, detail ? 28 : 27);
-        break;
       }
     }
     ctx.restore();
@@ -203,24 +207,30 @@ export function drawFieldViews(
     ctx.fillText(label, x + w / 2, y + h + 39);
   }
   try {
-    const extent = Math.max(75, ...focus.points.map((o) => o.point.distanceTo(focus.anchor)));
-    view(focus.number, 120, 260, 1100, 780, axis, Math.min(270, extent * 2.26), true);
-    view('10-10', 1260, 260, 1100, 780, new THREE.Vector3(0, 1, 0), 246, false, true);
+    const cell = 2240 / contacts.length;
+    contacts.forEach((focus, i) => {
+      const width = Math.min(1320, Math.floor(cell - 16));
+      const axis = focus.anchor.clone().sub(center).normalize();
+      const extent = Math.max(66, ...focus.points.map((o) => o.point.distanceTo(focus.anchor)));
+      const span = extent * 2.32 * Math.max(1, 840 / width);
+      view(focus.number, 120 + cell * (i + 0.5) - width / 2, 270, width, 840, axis, span, focus);
+    });
     const dirs: Vec3[] = [
       [-1, 0, 0],
       [0, 0, -1],
-      [1, 0, 0],
+      [0, 1, 0],
       [0, 0, 1],
+      [1, 0, 0],
     ];
     dirs.forEach((dir, i) =>
       view(
-        ['Left', 'Front', 'Right', 'Back'][i]!,
-        120 + i * 560,
-        1130,
-        560,
-        455,
+        ['L', 'A', 'T', 'P', 'R'][i]!,
+        120 + i * 448,
+        1210,
+        448,
+        465,
         new THREE.Vector3(...dir),
-        270,
+        dir[1] ? 245 : 268,
       ),
     );
   } finally {

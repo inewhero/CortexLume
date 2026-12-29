@@ -211,12 +211,11 @@ export function Inspector() {
 
   const [printing, setPrinting] = useState(false);
   const exportSheet = async () => {
-    const target = useProjectStore.getState().functionalTarget?.target.label;
     setPrinting(true);
     setToast('Preparing placement sheet…');
     try {
       const { placementSheet } = await import('../lib/placementSheet');
-      const page = await placementSheet(project, selectedInstanceId, target);
+      const page = placementSheet(project);
       const saved = await window.cortexlume.export.placementSheet(page);
       setToast(saved ? 'Placement sheet saved.' : null);
     } catch (error) {
