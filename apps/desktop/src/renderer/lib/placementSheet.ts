@@ -1,5 +1,5 @@
 import type { CortexLumeProject } from '@cortexlume/contracts';
-import { FIVE_POINT_LABELS } from './digitizer';
+import type { FivePointLabel } from './digitizer';
 import { drawFieldViews } from './fieldViews';
 import { drawDiagrams, printPatches } from './fieldDiagram';
 
@@ -12,20 +12,12 @@ export function placementSheet(project: CortexLumeProject) {
   const c = canvas.getContext('2d')!;
   c.fillStyle = 'white';
   c.fillRect(0, 0, 2480, 3508);
-  const rule = (y: number, strong = false) => {
-    c.strokeStyle = strong ? '#28494f' : '#91a0a3';
-    c.lineWidth = strong ? 4 : 2;
-    c.beginPath();
-    c.moveTo(120, y);
-    c.lineTo(2360, y);
-    c.stroke();
-  };
   c.fillStyle = '#182a30';
-  c.font = 'bold 65px Arial';
+  c.font = 'bold 60px Arial';
   c.fillText('CortexLume Optode Design', 120, 182);
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
-  c.font = '39px Arial';
+  c.font = '36px Arial';
   c.textAlign = 'right';
   c.fillText(
     [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join('-') +
@@ -36,29 +28,31 @@ export function placementSheet(project: CortexLumeProject) {
     2360,
     178,
   );
-  rule(222, true);
   drawFieldViews(c, patches);
-  rule(1760);
   drawDiagrams(c, patches);
-  rule(2600, true);
+  // Record the midline from front to back, then the two preauricular points.
+  const order: FivePointLabel[] = ['Nz', 'Cz', 'Iz', 'LPA', 'RPA'];
   c.textBaseline = 'alphabetic';
   c.textAlign = 'left';
-  c.font = 'bold 37px Arial';
-  c.fillStyle = '#182a30';
-  FIVE_POINT_LABELS.forEach((name, i) => {
-    const x = 120 + i * 448;
-    c.fillText(name, x + 10, 2675);
-    if (i > 0) {
-      c.strokeStyle = '#91a0a3';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(x, 2603);
-      c.lineTo(x, 2840);
-      c.stroke();
-    }
+  c.font = 'bold 36px Arial';
+  c.fillStyle = '#243338';
+  c.strokeStyle = '#778388';
+  c.lineWidth = 2;
+  c.beginPath();
+  order.forEach((name, i) => {
+    const x = 120 + i * 456;
+    c.fillText(name, x, 2720);
+    c.moveTo(x + c.measureText(name).width + 18, 2725);
+    c.lineTo(x + 416, 2725);
   });
-  rule(2840);
-  c.fillText('Comments', 120, 2935);
-  for (const y of [3080, 3220, 3360]) rule(y);
+  c.stroke();
+  c.fillText('Comments', 120, 2870);
+  c.strokeStyle = '#9aa4a6';
+  c.beginPath();
+  for (const y of [3030, 3195, 3360]) {
+    c.moveTo(120, y);
+    c.lineTo(2360, y);
+  }
+  c.stroke();
   return canvas.toDataURL('image/png').split(',')[1]!;
 }

@@ -56,10 +56,18 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
     for (const [j, a] of points.entries())
       for (const b of points.slice(j + 1)) spacing = Math.min(spacing, Math.hypot(a.x - b.x, a.y - b.y));
     const radius = Math.min(39, Math.max(5, spacing * 0.216));
-    const font = Math.min(35, Math.max(10, spacing * 0.19));
+    const font = Math.min(34, Math.max(10, spacing * 0.21));
     const fractions = channelLabelFractions(layout);
-    const label = (s: string, x: number, y: number, size: number, color: string, maxWidth: number) => {
-      ctx.font = 'bold ' + size + 'px Arial, sans-serif';
+    const label = (
+      s: string,
+      x: number,
+      y: number,
+      size: number,
+      color: string,
+      maxWidth: number,
+      bold = true,
+    ) => {
+      ctx.font = (bold ? 'bold ' : '') + size + 'px Arial, sans-serif';
       ctx.fillStyle = color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -69,18 +77,25 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
     ctx.beginPath();
     ctx.rect(cx - cell / 2, 1760, cell, 820);
     ctx.clip();
-    const axis = Math.min(40, cell * 0.09);
+    const axis = Math.min(34, cell * 0.085);
     const side = Math.min(cell * 0.44, (x.span * scale) / 2 + radius + 70);
-    label('A', cx, 1832, axis, '#314c50', 45);
-    label('P', cx, 2480, axis, '#314c50', 45);
-    label('L', cx - side, cy, axis, '#314c50', 45);
-    label('R', cx + side, cy, axis, '#314c50', 45);
+    const direction = (letter: string, x: number, y: number) => {
+      const half = axis * 0.85;
+      ctx.strokeStyle = '#526269';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x - half, y - half, 2 * half, 2 * half);
+      label(letter, x, y + 1, axis, '#233338', axis);
+    };
+    direction('A', cx, 1832);
+    direction('P', cx, 2470);
+    direction('L', cx - side, cy);
+    direction('R', cx + side, cy);
     const edges = layout.pairs.map((pair) => ({
       pair,
       a: positions.get(pair.sourceId)!,
       b: positions.get(pair.detectorId)!,
     }));
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#48565a';
     ctx.beginPath();
     for (const { a, b } of edges) {
@@ -117,21 +132,22 @@ export function drawDiagrams(ctx: CanvasRenderingContext2D, patches: Patch[]) {
       ctx.fillStyle = source ? '#a32c1c' : '#d4edff';
       ctx.fill();
       ctx.strokeStyle = source ? '#54170e' : '#0b3551';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
       label(p.label, p.x, p.y, radius * 0.91, source ? 'white' : '#0b2033', radius * 1.75);
     }
     const name = patch.number + '  ' + layout.name.replace(/ P\d+$/, '');
-    ctx.font = 'bold 36px Arial, sans-serif';
+    ctx.font = '36px Arial, sans-serif';
     const chars = Array.from(name);
     while (chars.length > 1 && ctx.measureText(chars.join('')).width > cell - 50) chars.pop();
     label(
       chars.join('') + (chars.length < Array.from(name).length ? '…' : ''),
       cx,
-      2545,
+      2555,
       36,
       '#17262b',
       cell - 32,
+      false,
     );
     ctx.restore();
   });

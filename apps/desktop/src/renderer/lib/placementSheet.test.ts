@@ -40,9 +40,10 @@ describe('technician setup sheet', () => {
       },
     });
     const fillText = vi.fn();
+    const strokeRect = vi.fn();
     const noop = () => undefined;
     const ctx = new Proxy(
-      { fillText, measureText: (s: string) => ({ width: s.length * 20 }) },
+      { fillText, strokeRect, measureText: (s: string) => ({ width: s.length * 20 }) },
       { get: (o, k) => Reflect.get(o, k) ?? noop },
     ) as unknown as CanvasRenderingContext2D;
     const canvas: { getContext(type: '2d'): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
@@ -55,7 +56,8 @@ describe('technician setup sheet', () => {
       expect.arrayContaining(['CortexLume Optode Design', 'A', 'P', 'L', 'R', '127', 'Comments']),
     );
     const points = fillText.mock.calls.filter((c) => ['Nz', 'Iz', 'LPA', 'RPA', 'Cz'].includes(c[0]));
-    expect(points).toHaveLength(5);
+    expect(points.map((c) => c[0])).toEqual(['Nz', 'Cz', 'Iz', 'LPA', 'RPA']);
+    expect(strokeRect).toHaveBeenCalledTimes(4);
     expect(new Set(points.map((c) => c[2])).size).toBe(1);
     expect(labels.join(' ')).not.toMatch(/Digitizer|Atlas region|Scalp estimates/);
   });

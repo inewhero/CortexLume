@@ -1,3 +1,4 @@
+import { FIVE_POINT_LABELS } from './digitizer';
 import * as THREE from 'three';
 import type { Vec3 } from '@cortexlume/contracts';
 import { fittedOptodePositions, threeFromRas } from './geometry';
@@ -129,14 +130,14 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       ctx.font = 'bold ' + size + 'px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 6;
       ctx.strokeStyle = 'white';
       ctx.strokeText(name, p.x, p.y);
       ctx.fillStyle = '#101718';
       ctx.fillText(name, p.x, p.y);
     }
-    ctx.strokeStyle = '#687677';
-    ctx.lineWidth = detail ? 2.9 : 2;
+    ctx.strokeStyle = '#748183';
+    ctx.lineWidth = detail ? 2.3 : 1.8;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -162,11 +163,12 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       ctx.arc(p.x, p.y, detail ? 5 : 3, 0, 2 * Math.PI);
       ctx.fill();
     }
+    const obstacles: (Point & { halfWidth: number; halfHeight: number })[] = [];
     for (const patch of contacts) {
       if (detail && patch !== focus) continue;
       const coords = new Map(patch.points.map((o) => [o.id, projectPoint(o.point)]));
       ctx.strokeStyle = '#292f34';
-      ctx.lineWidth = detail ? 5 : 3;
+      ctx.lineWidth = detail ? 5.5 : 3.5;
       for (const pair of patch.layout.pairs) line(coords.get(pair.sourceId), coords.get(pair.detectorId));
       const radius = detail
         ? Math.max(11, Math.min(26, (0.31 * layoutSpacing(patch.layout.pairs) * h) / span))
@@ -174,6 +176,7 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       for (const opt of patch.points) {
         const p = coords.get(opt.id);
         if (!p) continue;
+        if (detail) obstacles.push({ ...p, halfWidth: radius, halfHeight: radius });
         const source = opt.type === 'source';
         ctx.beginPath();
         if (source) ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
@@ -181,13 +184,13 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
         ctx.fillStyle = source ? '#a32c1c' : '#d4edff';
         ctx.fill();
         ctx.strokeStyle = source ? '#2c1711' : '#0b3551';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = detail ? 2.5 : 2;
         ctx.stroke();
 
         if (detail && radius >= 15) {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.font = 'bold 25px Arial';
+          ctx.font = 'bold 27px Arial';
           ctx.fillStyle = source ? '#fff' : '#0b2033';
           ctx.fillText(opt.label, p.x, p.y, radius * 1.86);
         }
@@ -200,11 +203,57 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
         }
       }
     }
+    if (detail) {
+      for (const name of FIVE_POINT_LABELS) {
+        const point = marks.get(name);
+        const p = point && projectPoint(point);
+        if (!p) continue;
+        ctx.font = 'bold 32px Arial';
+        const halfWidth = ctx.measureText(name).width / 2 + 5;
+        const halfHeight = 21;
+        const offsets: [number, number][] = [
+          [0, -31],
+          [0, 31],
+          [halfWidth + 11, 0],
+          [-halfWidth - 11, 0],
+          [halfWidth + 10, -35],
+          [-halfWidth - 10, -35],
+          [halfWidth + 10, 35],
+          [-halfWidth - 10, 35],
+        ];
+        // Dense arrays may need a short leader to clear neighboring optodes.
+        for (let radius = 70; radius < Math.hypot(w, h); radius += 30) {
+          for (let i = 0; i < 16; i++)
+            offsets.push([radius * Math.cos((i * Math.PI) / 8), radius * Math.sin((i * Math.PI) / 8)]);
+        }
+        const locations = offsets.map(([dx, dy]) => ({
+          x: Math.max(x + halfWidth, Math.min(x + w - halfWidth, p.x + dx)),
+          y: Math.max(y + halfHeight, Math.min(y + h - halfHeight, p.y + dy)),
+        }));
+        const position = locations.find(
+          (q) =>
+            (Math.abs(p.x - q.x) > halfWidth + 5 || Math.abs(p.y - q.y) > halfHeight + 5) &&
+            obstacles.every(
+              (o) =>
+                Math.abs(o.x - q.x) > halfWidth + o.halfWidth ||
+                Math.abs(o.y - q.y) > halfHeight + o.halfHeight,
+            ),
+        );
+        if (!position) continue;
+        if (Math.hypot(position.x - p.x, position.y - p.y) > 55) {
+          ctx.strokeStyle = '#304249';
+          ctx.lineWidth = 2;
+          line(p, position);
+        }
+        obstacles.push({ ...position, halfWidth, halfHeight });
+        tag(position, name, 32);
+      }
+    }
     ctx.restore();
     ctx.fillStyle = '#17272c';
     ctx.textAlign = 'center';
-    ctx.font = 'bold 34px Arial';
-    ctx.fillText(label, x + w / 2, y + h + 39);
+    ctx.font = detail ? 'bold 37px Arial' : '34px Arial';
+    ctx.fillText(label, x + w / 2, y + h + 48);
   }
   try {
     const cell = 2240 / contacts.length;
