@@ -471,7 +471,8 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .layer-row > span { display: flex; align-items: center; gap: 8px; }
 .layer-row code { width: 34px; color: #3a4548; font-weight: 800; }
 .layer-row-actions { display: flex; align-items: center; gap: 7px; }
-.layer-row-actions > input[type="checkbox"] { width: 30px; min-height: 16px; accent-color: #283235; }
+.layer-row-actions > input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0 7px; outline: none; accent-color: #283235; }
+.layer-row:has(input[type="checkbox"]:focus-visible) > span { text-decoration: underline; text-underline-offset: 3px; }
 .material-swatch { width: 22px; min-height: 18px; padding: 0; border: 2px solid #f4f5f2; outline: 1px solid #6d7778; box-shadow: inset 0 0 0 1px #0002; }
 .material-swatch:hover { outline-color: #1f292b; }
 .layer-material-popover { position: absolute; z-index: 40; top: 27px; right: 28px; width: 220px; padding: 9px; color: #283033; background: #f5f6f3; border: 1px solid #687375; box-shadow: 0 12px 28px #10171938; }
