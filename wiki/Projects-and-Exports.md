@@ -101,6 +101,6 @@ Long annotation or export operations show a progress bubble in **3D Align** and 
 
 The desktop controls above are the human-facing workflow. A connected local Agent can instead call `export_brainnet` or `export_atlasviewer` for an existing `.cortexlume` project, provided that both the project and chosen output directory are inside MCP-authorized roots.
 
-Each tool creates a uniquely named folder without overwriting previous output and returns the created directory, files, and warnings. Headless export does not launch MATLAB or BrainNet Viewer, and it does not execute or open the AtlasViewer MATLAB bridge. See the [BrainNet export example](Working-with-an-AI-Agent#brainnet-export-example), [AtlasViewer export example](Working-with-an-AI-Agent#atlasviewer-export-example), and the repository [Agent Guide](https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md#export-for-downstream-tools) for the machine-facing contract.
+Each tool creates a uniquely named folder without overwriting previous output and returns the created directory, files, and warnings. Headless export does not launch MATLAB or BrainNet Viewer, and it does not execute or open the AtlasViewer MATLAB bridge. See [Making a figure from a saved design](Working-with-an-AI-Agent#make-a-figure-from-the-saved-design) for a research workflow and the [Agent Guide](https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md#export-for-downstream-tools) for tool details.
 
 Return to the [User Guide home](Home).

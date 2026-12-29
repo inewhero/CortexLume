@@ -1,172 +1,63 @@
 # Working with an AI Agent
 
-CortexLume lets Claude Code, Codex, and other local MCP-capable agents plan an fNIRS array and create a complete `.cortexlume` project. The Agent prepares candidates with the same head model and scientific assets used by the desktop application; you then open the result in CortexLume for visual review and adjustment.
+> I’m studying music perception. Can you show me three ways to place our array?
 
-The intended handoff is simple:
+Start with a question like that. Give your agent a paper, a cap drawing or an existing project if you have one. You can refine the design in conversation as soon as you see the first result.
 
-> Describe the scientific target and array constraints → let the Agent generate and evaluate candidates → inspect the selected project in the CortexLume GUI.
+![An array open for visual review in CortexLume](./media/aligned.png)
 
-![Reviewing projected contacts in the desktop workspace](./media/cortex.png)
+## Connect once
 
-## Install and connect
+> Install CortexLume and connect it to this agent using the [Agent Guide](https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md).
 
-Send this prompt to your local coding agent:
+Choose a study folder for CortexLume to read and write. Let the agent configure the connection and verify the installation. If a tool fails later, ask the agent to diagnose it and retry within that folder. Keep the original design constraints intact.
 
-```text
-Install CortexLume for Windows and connect its local MCP server by following:
-https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md
-```
+## From a paper to a target
 
-The Agent Guide contains the client-specific MCP instructions. During setup, choose a dedicated project folder that CortexLume may read and write. The Agent should configure that folder as an authorized MCP root rather than requesting broad filesystem access.
+> Where did this paper find the strongest response to music? Show me the evidence.
 
-CortexLume MCP runs locally through stdio. It does not start an HTTP service or bind the workflow to a particular model provider. Planning, inspection, and downstream export tools do not open a window. Each screenshot tool starts one isolated hidden Electron renderer for the requested capture, closes it when the PNG is complete, and never writes renderer diagnostics to MCP stdout.
+An agent with access to the paper can extract the contrast, hemisphere, coordinate space and peak table. Ask to see the source table or figure before using the coordinates. A peak for music versus silence may differ from a peak for music versus speech.
 
-## Ask for a layout
+> Try their right temporal peak. How does that compare with the Music map?
 
-A useful planning request states:
+Use the reported peak only after confirming its space and axis convention. The planner accepts RAS+ MNI coordinates. If the paper says Talairach or leaves the space unclear, ask the agent to flag that gap. You can explore the Neurosynth map separately without claiming to reproduce the paper.
 
-- the functional or anatomical target;
-- the number and shape of patches;
-- pitch and channel-distance requirements;
-- whether short channels are needed;
-- the authorized folder for the resulting project.
+A peak, a Harvard–Oxford region and a statistical map answer different questions. Keep a separate project for each target you want to compare. See [Functional Targeting](Functional-Targeting#choose-the-evidence-for-placement).
 
-If no geometry is specified, CortexLume's standard planning default is one 5 × 3 patch with 30 mm pitch, alternating Sources and Detectors, 25–40 mm long channels, and no short channels.
+## Try a design before specifying every detail
 
-### Compare built-in arrays
+> We have one LIGHTNIRS 2 × 4 holder. What fits over that target?
 
-Ask the agent to call `list_patch_library` with `summaryOnly` set to true. Compare the pitch and S/D and channel counts, then request the full geometry by `presetId`. A device name identifies a planar example and does not configure acquisition hardware.
+The agent can look up the preset and compare placements without asking you to enter every optode. If you leave the hardware open, the standard starting point is one alternating 5 × 3 patch at 30 mm pitch, with 25 to 40 mm channels and no short channels. Tell the agent early if the cap or acquisition system imposes a limit.
 
-### Quick Target example
+> Show me the best fit and the one least affected by a small shift.
 
-```text
-Use CortexLume to plan one 5 × 3, 30 mm patch for the Quick Target "visual".
-Compare the three candidates, recommend the best coverage and robustness balance,
-save it in D:\CortexLume-Projects, and open it for my review.
-```
+Ask for the coverage and robustness results side by side. The same candidate may lead on both. For a fair comparison, keep the target, geometry and channel rules fixed. Check the proposed location against hair, ear clearance and holder access on the actual cap.
 
-### Anatomical region example
+> Open the second one. Keep the first as a backup.
 
-```text
-Use CortexLume to list the available Harvard–Oxford cortical regions, resolve my
-request for the left precentral target, then plan one 5 × 3 patch. Explain the
-three candidates before saving the recommended project.
-```
+The agent can save separate editable projects. Open the chosen one in **3D Align**, check the channel paths and save any changes. The original planning scores describe the proposed placement. After moving optodes, review the edited geometry again.
 
-### Local NIfTI example
+![Inspecting cortical contacts before deciding on a placement](./media/cortex.png)
 
-```text
-Use the NIfTI statistical map in D:\CortexLume-Projects\targets\task-z.nii.gz
-as the CortexLume planning target. Validate it strictly, plan one 5 × 3 patch,
-and save a new project without overwriting any existing file.
-```
+## Make a figure from the saved design
 
-The NIfTI file and output location must both be inside an authorized MCP root.
+> Show me the whole workspace first.
 
-### Inspect the workspace
+The agent can return a preview of all three panels from the saved project. Use it to check the layout, target and selection of layers. Save any desktop edits before requesting another preview.
 
-Call `capture_workspace_screenshot` with the saved `projectPath` under an authorized writable root. The agent receives an inline PNG showing Optode Design, 3D Align and Info Panel together. The default viewport is 1500 × 940. Optional `width` (1120–2048) and `height` (720–2048) control the viewport. A taller viewport shows more of the side panels.
+> Make a transparent right-side view and a top view for Figure 2.
 
-The tool renders the saved project in a fresh hidden window. It excludes unsaved edits, live camera changes, content below the scroll area and other desktop windows. Temporary capture files are removed after rendering.
+Scientific PNGs omit the interface, background and legend. For a comparison across designs, keep camera poses, dimensions and visible layers consistent. Ask the agent to record them with the project filename and hash. With access to plotting tools it can assemble the panels and add a shared legend using the actual map scale.
 
-### Visual-check screenshot example
+> Draft a caption and cite the source of the target.
 
-```text
-Inspect D:\CortexLume-Projects\pilot.cortexlume, then call
-capture_project_screenshot with the front camera preset, the project's saved
-surface overlay, and a 1200 × 900 logical viewport. Return the PNG path,
-resolved camera, dimensions, and included layer metadata.
-```
+Identify the template, target source, projection and channel criteria. Distinguish planned locations from digitized measurements. A literature map on the template shows the design rationale. It does not show an experimental response from your participants.
 
-`capture_project_screenshot` renders the saved project in an isolated renderer. It cannot read or claim the current camera of a separate CortexLume window. Choose a deterministic preset (`gui-default`, `front`, `left`, `right`, or `superior`) or provide an explicit `position`, `target`, `up`, and field of view. Explicit vectors use CortexLume 3D scene coordinates in millimetres: X is RAS right, Y is RAS superior, and Z is negative RAS anterior. The result reports the resolved pose, so a later visual check is reproducible.
+## Take the design to the lab
 
-The default output is a unique PNG under `CortexLume_Screenshots/` beside the authorized project. A custom PNG path must also remain inside an authorized MCP root. Background and ground grid are always excluded and cannot be enabled by tool input. Layer input can select anatomy, scientific labels, visible patches/digitizer data, and either the project's saved functional/coverage overlay or an explicit supported overlay. Returned metadata states the effective layers and physical pixel dimensions.
+> Prepare the probe for AtlasViewer and the nodes for BrainNet.
 
-### Derive from an existing project
+The agent can create both [export bundles](Projects-and-Exports#export-with-an-ai-agent) and report their paths and warnings. Open them in the appropriate downstream software. For the technician, use **Export → Setup PDF** in CortexLume. After acquisition, compare the [digitized positions](Digitizer-and-Five-Point-Calibration) with the saved plan.
 
-```text
-Inspect D:\CortexLume-Projects\pilot.cortexlume, summarize its target, patches,
-projection, and planning record, then create a new derived project for the same
-target with two explicitly separate patches. Keep the original file unchanged.
-```
-
-### BrainNet export example
-
-```text
-Inspect D:\CortexLume-Projects\pilot.cortexlume, then call export_brainnet with
-D:\CortexLume-Projects\exports as the output directory. Return the unique bundle
-directory, every generated file, and all warnings. Do not launch MATLAB.
-```
-
-The project and existing output directory must be inside authorized MCP roots. The tool creates a new, uniquely named folder without overwriting an earlier export. It writes the BrainNet node data, concise tables, metadata, README, and MATLAB launcher, but headless MCP mode does not start MATLAB or BrainNet Viewer.
-
-### AtlasViewer export example
-
-```text
-Inspect D:\CortexLume-Projects\pilot.cortexlume, then call export_atlasviewer
-with D:\CortexLume-Projects\exports as the output directory. Return the unique
-bundle directory, .SD file, MATLAB bridge, metadata, README, and all warnings.
-```
-
-The project and existing output directory must be inside authorized MCP roots. The tool writes a uniquely named MATLAB v5 `.SD` probe bundle from verified scalp geometry. It does not execute or open `cortexlume_open_atlasviewer.m`; ask the researcher to open that bridge in their compatible MATLAB/AtlasViewer setup. This avoids assuming that the MCP host has AtlasViewer's expected MATLAB release or configured paths.
-
-## Review the candidates
-
-The Agent receives three deterministic candidates rather than one unexplained placement. Ask it to compare:
-
-- target-mass coverage;
-- robustness under small placement and rotation perturbations;
-- optode clearance and cross-patch overlap;
-- realized spacing and projection quality;
-- the anatomical regions covered by the channels.
-
-The recommended candidate is a strong default, not a substitute for scientific judgment. You may select another candidate when laterality, cap access, hair, hardware, or study-specific placement constraints make it more appropriate.
-
-## Inspect the project in CortexLume
-
-After the Agent saves the selected candidate, ask it to open the project. CortexLume launches a separate desktop window so an unsaved project in another window is not replaced.
-
-Use this review checklist:
-
-1. Confirm that the intended Quick Target, atlas region, MNI point, or NIfTI target is present.
-2. Rotate the head and inspect every patch from anterior, posterior, lateral, and superior views.
-3. Compare **Scalp** and **Cortex** projection and select representative optodes and channels.
-4. Check actual channel spacing, optode clearance, overlap warnings, and anatomical coverage.
-5. Move or rotate a patch when acquisition constraints require a practical adjustment.
-6. Save the reviewed design as an editable `.cortexlume` project before exporting.
-
-The Agent-generated planning record remains in the project for provenance. Manual GUI edits are ordinary project edits and should be saved under the study's chosen project name.
-
-## What CortexLume guarantees at the Agent boundary
-
-- The Agent can only use folders explicitly authorized as MCP roots.
-- Missing, altered, or unavailable scientific assets stop planning instead of falling back to approximate geometry.
-- Project saving creates a unique derived filename and never overwrites an existing project.
-- Scientific PNG capture validates both the project and output against authorized roots, uses a deterministic camera contract, and creates a unique transparent PNG without overwriting.
-- BrainNet and AtlasViewer export validate both paths, create unique no-overwrite bundle folders, and return generated paths and warnings without launching downstream applications.
-- Layout projection, collision, overlap, coverage, and robustness checks use the shared CortexLume core.
-- Opening an Agent project remains a human review step; CortexLume does not silently approve it on your behalf.
-
-## Troubleshooting
-
-### CortexLume tools do not appear
-
-Restart or reconnect the Agent client after it changes the MCP configuration. Ask the Agent to call `get_capabilities` before planning.
-
-### A path is rejected
-
-The input or output is outside the authorized MCP roots. Move the file into the approved project folder or explicitly approve another narrow folder and update the MCP configuration.
-
-### Planning stops on an asset check
-
-Use the current official CortexLume release and reinstall it if necessary. Planning correctly stops when the installed head-model, cortical, atlas, or targeting assets do not pass integrity checks.
-
-### The target is ambiguous
-
-Ask the Agent to read the complete Quick Target catalog or list the legal Harvard–Oxford region names before searching. Confirm the selected target before it runs the planner.
-
-### The project needs practical adjustment
-
-Open it in CortexLume and edit the patch in **3D Align**. The MCP planner creates a scientifically evaluated starting point; the GUI is the final workspace for cap fit, hardware access, and researcher approval.
-
-Continue with [Installation and First Launch](Installation-and-First-Launch), the [Example Dataset](Example-Dataset), or [Design and 3D Alignment](Design-and-3D-Alignment).
+Paper retrieval, bibliography management and figure assembly depend on the tools connected to your agent. CortexLume supplies the planning, project, capture and export steps.

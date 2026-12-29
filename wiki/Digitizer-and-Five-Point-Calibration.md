@@ -41,6 +41,16 @@ The 3D connection line blends from white at the measured point to red for a Sour
 
 On confirmation, CortexLume creates a new derived patch, stores it in **Patch Library**, and hides the corresponding planned patch. The original definition and digitizer session remain in the project for provenance.
 
+## Separate registration error from a swapped optode
+
+The five-point RMS residual summarizes how closely the landmarks align after fitting. Mean match distance summarizes the optode assignments. Read them together and inspect individual lines.
+
+- If many lines shift in a similar direction, check the landmark identities, coordinate units and selected patch set before editing individual matches.
+- If the landmarks align but two neighboring lines cross, compare those point IDs with the acquisition log. A nearest match can assign a measured point to the wrong socket in a dense array.
+- If one line is much longer than the rest, inspect that point from a second angle. A small mean can hide a single bad assignment.
+
+Try this with the [Polhemus example](Example-Dataset). Save the planned project before confirming correspondence. After confirmation, compare the derived and planned positions from the same view, then leave only the intended version visible for export.
+
 The optional examples include both `03-digitizer-five-point` and `04-digitizer-polhemus` workflows.
 
 Next: [Projects and Exports](Projects-and-Exports).

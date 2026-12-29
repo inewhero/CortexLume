@@ -14,6 +14,15 @@ CortexLume is a Windows workstation for designing fNIRS source–detector arrays
 4. If measured coordinates are available, [calibrate and match digitizer data](Digitizer-and-Five-Point-Calibration).
 5. [Save the project or print a Setup PDF or export CSV, BIDS-NIRS, BrainNet, and AtlasViewer files](Projects-and-Exports).
 
+## Research workflows
+
+- [Turn a published peak into candidate layouts](Working-with-an-AI-Agent#from-a-paper-to-a-target)
+- [Compare two contrasts with one holder](Functional-Targeting#compare-two-targets-with-the-same-holder)
+- [Check short and long channels on a dense array](Design-and-3D-Alignment#solve-a-dense-or-irregular-array)
+- [Interpret atlas probabilities alongside coverage](Design-and-3D-Alignment#read-three-different-results-for-one-channel)
+- [Check a possible optode swap](Digitizer-and-Five-Point-Calibration#separate-registration-error-from-a-swapped-optode)
+- [Prepare consistent views for a paper](Working-with-an-AI-Agent#make-a-figure-from-the-saved-design)
+
 ## The three work areas
 
 - **Optode Design** is the 2D layout editor. Build S/D geometry, solve channels, edit channel numbers, and store reusable patch definitions here.

@@ -2,6 +2,15 @@
 
 CortexLume supports one active target at a time. Choose a Quick Target, a Harvard–Oxford atlas region, or an imported NIfTI map. Changing the target leaves existing patches in place.
 
+## Choose the evidence for placement
+
+- **A task from the literature.** Search Neurosynth for a term such as Music. Read the study count as context for the search result. It does not measure the strength of a particular voxel or the quality of a proposed patch.
+- **A named anatomical region.** Choose the Harvard–Oxford entry and check the hemisphere. This is useful when the protocol specifies a gyrus and gives no task contrast.
+- **A study contrast.** Import the statistical NIfTI volume when you have the actual map. Keep its contrast direction, template and processing notes with the project.
+- **A published peak.** Ask a [connected agent](Working-with-an-AI-Agent#from-a-paper-to-a-target) to plan around the reported RAS+ MNI coordinate. Record the paper and table row so the point can be traced back to its source.
+
+For example, a Music map can extend across both hemispheres. If the protocol requires a right temporal placement, check the side before accepting the result. A broad map alone does not encode that requirement.
+
 ## Neurosynth
 
 1. Open **Choose target** at the top of **Optode Design** and select **Neurosynth**.
@@ -14,6 +23,19 @@ CortexLume supports one active target at a time. Choose a Quick Target, a Harvar
 The Quick Target catalog contains curated Neurosynth association-test maps. Click the target name to change it or **×** to restore default placement for future patches.
 
 The visible heatmap is a surface guide, not a new patch. Its color scale appears in the 3D legend. Toggle **FMAP Functional map** in **Info Panel → Anatomy Layers** without deleting the target.
+
+## Compare two targets with the same holder
+
+1. Solve the channels once. Place the holder against the first target and save the project under a distinct name.
+2. Record a scalp view and a cortical view. Note which channels cross the area of interest.
+3. For an independent comparison, start with an empty 3D scene and reuse the same 2D geometry and channel rules. Choose the second target and place the holder again.
+4. Compare the projects from the same direction. Check channel distances, the anatomical regions along the paths and whether the location is practical on the cap.
+
+Changing only the active map answers a different question. It shows how the **existing placement** relates to another target. This is useful when one acquisition must serve two contrasts. Save the first project before switching maps.
+
+## When a second patch lands elsewhere
+
+Keep the first patch visible when placing the next one. An occupied location can lead to an alternative position or rotation. Read the message in **3D Align** and inspect the nearest optodes from both patches. Hiding a patch can help inspect the view, but it does not create space on the physical cap. Show every patch that will be worn together before accepting the layout.
 
 ## Import a NIfTI target map
 
