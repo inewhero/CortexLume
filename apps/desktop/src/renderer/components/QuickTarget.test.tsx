@@ -57,14 +57,15 @@ describe('QuickTarget', () => {
     expect(screen.getByText('Working memory')).toBeVisible();
   });
 
-  it('shows only the target name in search results', async () => {
+  it('shows the study count beside the name without a subtitle', async () => {
     setBridge({
       quickTargetSearch: vi.fn().mockResolvedValue([target]),
       quickTargetMap: vi.fn(),
     });
     render(<QuickTarget selectedTarget={null} onSelect={vi.fn()} onClear={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /quick target/i }));
-    expect(await screen.findByRole('button', { name: 'Working memory' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Working memory 1,091 STUDIES' })).toBeInTheDocument();
+    expect(screen.queryByText('Memory & Learning / Working Memory')).not.toBeInTheDocument();
   });
 
   it('summarizes the active target without representing the 2D grid as anatomy', () => {

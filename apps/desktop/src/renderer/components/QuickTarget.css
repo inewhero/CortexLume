@@ -20,7 +20,7 @@
 .target-results > button:hover:not(:disabled), .target-results > button:focus-visible { color: #172024; background: #e7c967; }
 .target-results strong { min-width: 0; display: block; }
 .target-results strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.target-results code { flex: 0 0 auto; font-size: var(--text-meta); }
+.target-results code { flex: 0 0 auto; color: #505c60; font: var(--text-control) var(--font-mono); font-variant-numeric: tabular-nums; }
 .quick-target-active { padding: 11px; }
 .target-active-head { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
 .target-active-head > div { min-width: 0; }

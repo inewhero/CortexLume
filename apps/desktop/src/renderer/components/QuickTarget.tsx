@@ -166,7 +166,9 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
                 onClick={() => void selectTarget(item)}
               >
                 <strong>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</strong>
-                {mapLoadingId === item.id && <code>LOADING</code>}
+                {mapLoadingId === item.id ? <code>LOADING</code> : item.studyCount != null && (
+                  <code>{item.studyCount.toLocaleString('en-US')} {item.studyCount === 1 ? 'STUDY' : 'STUDIES'}</code>
+                )}
               </button>)}
             </div>}
           </div>
