@@ -91,6 +91,7 @@ export const LayoutDefinitionSchema = z.object({
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   gridSpacingMm: FiniteNumberSchema.positive(),
+  templateAnchor: z.enum(['Cz', 'C3', 'C4', 'Fpz', 'Oz']).optional(),
   optodes: z.array(OptodeSchema).max(PROJECT_GRAPH_LIMITS.optodesPerLayout),
   pairs: z.array(PairSchema).max(PROJECT_GRAPH_LIMITS.pairsPerLayout),
 });
@@ -1130,6 +1131,24 @@ export const FitPlacementResponseSchema = z.object({
 });
 export type FitPlacementResponse = z.infer<typeof FitPlacementResponseSchema>;
 
+export const PatchPresetIdSchema = z.enum([
+  '1s4d-cross-30mm', 'grid-2x2-30mm', 'grid-3x3-30mm', 'grid-3x5-30mm', 'grid-4x4-30mm',
+  'shimadzu-lightnirs-2x8',
+  'shimadzu-lightnirs-bilateral',
+  'nirx-pfc-8s7d',
+  'ninja-hd-18mm',
+  'cap-10-20-c3',
+  'cap-10-20-c4',
+  'cap-10-20-fpz',
+  'cap-10-20-oz',
+  'cap-10-20-central',
+  'cap-10-10-central',
+  'cap-10-5-central',
+  'lumo-single',
+  'hd-diamond-12mm',
+  'hd-ring-16mm',
+]);
+
 export const AutomaticPlanningRequestSchema = z.object({
   target: z.union([
     FunctionalTargetMapSchema,
@@ -1138,7 +1157,7 @@ export const AutomaticPlanningRequestSchema = z.object({
   patches: z.array(z.union([
     z.object({ layout: LayoutDefinitionSchema }).strict(),
     z.object({
-      presetId: z.enum(['1s4d-cross-30mm', 'grid-2x2-30mm', 'grid-3x3-30mm', 'grid-3x5-30mm', 'grid-4x4-30mm']),
+      presetId: PatchPresetIdSchema,
       name: z.string().min(1).max(80).optional(),
     }).strict(),
     z.object({

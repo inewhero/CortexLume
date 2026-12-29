@@ -721,7 +721,7 @@ describe('CortexLume MCP runtime', () => {
     const catalog = structured(await client.callTool({ name: 'list_targets', arguments: {} }));
     expect(catalog.count).toBe(1);
     const patchLibrary = structured(await client.callTool({ name: 'list_patch_library', arguments: {} }));
-    expect((patchLibrary.ruleCatalog as { version: number }).version).toBe(1);
+    expect((patchLibrary.ruleCatalog as { version: number }).version).toBe(2);
     expect(((patchLibrary.ruleCatalog as { presets: unknown[] }).presets as Array<{ id: string; rows: number | null; columns: number | null; layout: { optodes: unknown[]; pairs: unknown[] } }>))
       .toEqual(expect.arrayContaining([
         expect.objectContaining({

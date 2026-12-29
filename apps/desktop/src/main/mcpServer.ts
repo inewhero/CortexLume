@@ -378,7 +378,7 @@ export class CortexLumeMcpRuntime {
 
   createServer(): McpServer {
     const server = new McpServer({ name: 'CortexLume', version: this.options.applicationVersion }, {
-      instructions: 'Read list_targets before searching or selecting a Quick Target. Use list_patch_library to inspect the nominal 30 mm presets accepted by plan_project. Use search_targets only to narrow the known catalog, and list_atlas_regions for anatomical targets. plan_project returns functional, robustness, specificity, and Harvard–Oxford anatomical summaries for three candidates without writing files. Broad distributed targets may recommend multiple patches. save_project writes a unique derived .cortexlume archive and never overwrites; release_plan releases an unused cached plan early. export_brainnet and export_atlasviewer validate an authorized project and write a unique headless export bundle under an authorized existing output directory; they never launch MATLAB or another application. capture_project_screenshot renders a deterministic preset or explicit camera in a hidden renderer and writes a unique transparent PNG; it is not a current-GUI-view capture. capture_workspace_screenshot returns an inline PNG of all three GUI panels from a saved project. open_project starts a separate desktop window for human review.',
+      instructions: 'Read list_targets before searching or selecting a Quick Target. Use list_patch_library to inspect the multi-distance presets accepted by plan_project. Use search_targets only to narrow the known catalog, and list_atlas_regions for anatomical targets. plan_project returns functional, robustness, specificity, and Harvard–Oxford anatomical summaries for three candidates without writing files. Broad distributed targets may recommend multiple patches. save_project writes a unique derived .cortexlume archive and never overwrites; release_plan releases an unused cached plan early. export_brainnet and export_atlasviewer validate an authorized project and write a unique headless export bundle under an authorized existing output directory; they never launch MATLAB or another application. capture_project_screenshot renders a deterministic preset or explicit camera in a hidden renderer and writes a unique transparent PNG; it is not a current-GUI-view capture. capture_workspace_screenshot returns an inline PNG of all three GUI panels from a saved project. open_project starts a separate desktop window for human review.',
     });
 
     server.registerTool('get_capabilities', {
@@ -457,12 +457,12 @@ export class CortexLumeMcpRuntime {
 
     server.registerTool('list_patch_library', {
       title: 'List built-in patch library',
-      description: 'Return the versioned nominal 30 mm patch presets accepted by plan_project.',
+      description: 'Return the versioned multi-distance patch presets accepted by plan_project.',
       inputSchema: {},
     }, async () => toolResult({
       ruleCatalog: {
         version: BUILTIN_PATCH_CATALOG_VERSION,
-        semantics: 'nominal 30 mm local planar measurement patches accepted by plan_project',
+        semantics: 'multi-distance local planar measurement patches accepted by plan_project',
         presets: BUILTIN_PATCH_PRESETS,
       },
     }));
@@ -498,7 +498,7 @@ export class CortexLumeMcpRuntime {
         }]),
         longChannelRangeMm: z.tuple([z.number().min(5), z.number().max(80)])
           .refine(([minimum, maximum]) => minimum <= maximum, 'Long-channel minimum must not exceed maximum.')
-          .default([25, 40]),
+          .optional(),
         optodeRadiusMm: z.number().min(1).max(15).default(3.6),
         transmissionDepthMm: z.number().min(5).max(40).default(25).describe('Upper limit for source-detector-driven automatic depth in mm; explicit per-channel depth overrides are retained.'),
         seed: z.string().min(1).max(200).default('cortexlume'),
@@ -508,6 +508,12 @@ export class CortexLumeMcpRuntime {
       // Reject layouts that cannot satisfy the shared project graph limits
       // before resolving targets, starting science, or running placement.
       validatePlannerPatchSpecs(request.patches as PlannerPatchSpec[]);
+      const distances = request.patches.flatMap(patch => 'presetId' in patch
+        ? BUILTIN_PATCH_PRESETS.find(item => item.id === patch.presetId)!.layout.pairs
+          .filter(pair => !pair.shortChannel).map(pair => pair.nominalDistanceMm)
+        : []);
+      const longChannelRangeMm: [number, number] = request.longChannelRangeMm ??
+        [Math.min(25, ...distances), Math.max(40, ...distances)];
       const assets = await this.head();
       const source = request.sourceProjectPath ? await this.readAuthorizedProject(request.sourceProjectPath) : null;
       const target = await this.resolveTarget(request.target, assets);
@@ -546,7 +552,7 @@ export class CortexLumeMcpRuntime {
       const plan = await generateLayoutPlan(assets, target, targetAnatomy, {
         ...request.target,
         ...(request.target.kind === 'nifti' ? { path: path.basename(request.target.path), sha256: target.provenance.mapSha256 } : {}),
-      }, { ...request, patches: request.patches as PlannerPatchSpec[] }, {
+      }, { ...request, longChannelRangeMm, patches: request.patches as PlannerPatchSpec[] }, {
         source, clock: this.clock, scienceRequest: this.scienceRequest.bind(this),
         exclusive: (work) => this.scienceLifecycle.withExclusive(work),
       });

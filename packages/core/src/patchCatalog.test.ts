@@ -9,16 +9,9 @@ import {
 } from './patchCatalog.js';
 
 describe('built-in patch catalog', () => {
-  it('publishes the five immutable versioned presets with canonical geometry', () => {
-    expect(BUILTIN_PATCH_CATALOG_VERSION).toBe(1);
-    expect(BUILTIN_PATCH_PRESETS.map((preset) => preset.id)).toEqual([
-      '1s4d-cross-30mm',
-      'grid-2x2-30mm',
-      'grid-3x3-30mm',
-      'grid-3x5-30mm',
-      'grid-4x4-30mm',
-    ]);
-    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(5);
+  it('publishes immutable versioned presets with canonical geometry', () => {
+    expect(BUILTIN_PATCH_CATALOG_VERSION).toBe(2);
+    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(19);
     expect(Object.isFrozen(BUILTIN_PATCH_PRESETS)).toBe(true);
     expect(Object.isFrozen(BUILTIN_PATCH_PRESETS[0]!.layout.optodes)).toBe(true);
 
@@ -28,12 +21,32 @@ describe('built-in patch catalog', () => {
       'grid-3x3-30mm': [9, 12],
       'grid-3x5-30mm': [15, 22],
       'grid-4x4-30mm': [16, 24],
+      'shimadzu-lightnirs-2x8': [16, 22],
+      'shimadzu-lightnirs-bilateral': [16, 20],
+      'nirx-pfc-8s7d': [15, 20],
+      'ninja-hd-18mm': [19, 42],
+      'cap-10-20-c3': [9, 12],
+      'cap-10-20-c4': [9, 12],
+      'cap-10-20-oz': [9, 12],
+      'cap-10-20-fpz': [15, 22],
+      'cap-10-20-central': [9, 8],
+      'cap-10-10-central': [9, 12],
+      'cap-10-5-central': [25, 40],
+      'lumo-single': [7, 12],
+      'hd-diamond-12mm': [25, 84],
+      'hd-ring-16mm': [13, 18],
     } as const;
     for (const preset of BUILTIN_PATCH_PRESETS) {
       expect([preset.layout.optodes.length, preset.layout.pairs.length]).toEqual(expected[preset.id]);
       expect(preset.layout.pairs.map((pair) => pair.channelNumber))
         .toEqual(Array.from({ length: preset.layout.pairs.length }, (_, index) => index + 1));
-      expect(preset.layout.pairs.every((pair) => pair.nominalDistanceMm === 30 && !pair.shortChannel)).toBe(true);
+      const nodes = new Map(preset.layout.optodes.map(node => [node.id, node]));
+      for (const pair of preset.layout.pairs) {
+        const a = nodes.get(pair.sourceId)!, b = nodes.get(pair.detectorId)!;
+        expect([a.type, b.type]).toEqual(['source', 'detector']);
+        expect(pair.nominalDistanceMm).toBeCloseTo(Math.hypot(a.uvMm[0] - b.uvMm[0], a.uvMm[1] - b.uvMm[1]));
+        expect(pair.shortChannel).toBe(pair.nominalDistanceMm <= 15);
+      }
     }
   });
 
