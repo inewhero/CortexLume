@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { CAP_CZ_RAS_MM, TEMPLATE_CAP_ANCHORS, getBuiltinPatchPreset } from './patchCatalog.js';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -12,28 +10,6 @@ import type { Vec3 } from '@cortexlume/contracts';
 let head: HeadModel;
 beforeAll(async () => {
   head = (await loadHeadModelFromAssets(path.resolve('../../assets/templates/MNI152NLin6Asym'))).headModel;
-});
-
-describe('template cap positioning', () => {
-  it('matches the measured template sites and retains them in the interpolated array', () => {
-    const { points } = JSON.parse(readFileSync('../../assets/templates/MNI152NLin6Asym/generated/landmarks.json', 'utf8')) as {
-      points: { label: string; rasMm: Vec3 }[];
-    };
-    const at = new Map(points.map(p => [p.label, p.rasMm]));
-    for (const [label, ras] of Object.entries(TEMPLATE_CAP_ANCHORS)) expect(ras).toEqual(at.get(label));
-    const anchor = head.projectScalp([...CAP_CZ_RAS_MM]);
-    const check = (id: 'cap-10-20-central' | 'cap-10-10-central' | 'cap-10-5-central', labels: string[], indices?: number[]) => {
-      const { optodes } = getBuiltinPatchPreset(id).layout;
-      labels.forEach((label, i) => {
-        const actual = head.projectScalpOffset(anchor, 0, optodes[indices?.[i] ?? i]!.uvMm);
-        expect(distance3(actual, at.get(label)!)).toBeLessThan(0.1);
-      });
-    };
-    const labels = 'FC1 FCz FC2 C1 Cz C2 CP1 CPz CP2'.split(' ');
-    check('cap-10-20-central', 'Fz FCz C3 C1 Cz C2 C4 CPz Pz'.split(' '));
-    check('cap-10-10-central', labels);
-    check('cap-10-5-central', labels, [0, 2, 4, 10, 12, 14, 20, 22, 24]);
-  });
 });
 
 describe('local cortical projection', () => {

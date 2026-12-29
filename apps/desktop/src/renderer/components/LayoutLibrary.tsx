@@ -8,12 +8,12 @@ function PatchPreview({ layout }: { layout: LayoutDefinition }) {
   const points = new Map(layout.optodes.map(node => [node.id, node.uvMm]));
   const xs = layout.optodes.map(node => node.uvMm[0]);
   const ys = layout.optodes.map(node => -node.uvMm[1]);
-  if (!xs.length) return null;
+  if (!xs.length) return <span aria-hidden="true" />;
   const left = Math.min(...xs), top = Math.min(...ys);
   const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
-  const radius = Math.max(1, width, height) * 0.045;
+  const radius = Math.max(1, width, height * 1.5) * (xs.length > 16 ? 0.042 : 0.052);
   const pad = radius * 1.5;
-  return <svg aria-hidden="true" width="60" height="44" viewBox={[left - pad, top - pad, width + pad * 2, height + pad * 2].join(' ')}>
+  return <svg aria-hidden="true" width="54" height="36" viewBox={[left - pad, top - pad, width + pad * 2, height + pad * 2].join(' ')}>
     {layout.pairs.map(pair => {
       const a = points.get(pair.sourceId), b = points.get(pair.detectorId);
       return a && b && <line key={pair.id} x1={a[0]} y1={-a[1]} x2={b[0]} y2={-b[1]} stroke="#96a3a5" strokeWidth={radius * 0.38} />;
@@ -40,16 +40,10 @@ export function LayoutLibrary() {
           event.dataTransfer.effectAllowed = 'copy';
         }}
       >
-        <PatchPreview layout={layout} />
-        <div className="library-card-info">
-          <div className="library-card-heading">
-            <strong title={layout.name}>{layout.name}</strong>
-            <span className={`library-kind ${builtIn ? 'built-in' : ''}`}>
-              {builtIn ? 'BUILT-IN' : 'PROJECT'}
-            </span>
-          </div>
-          <span>{layout.optodes.length} optodes · {layout.pairs.length} channels</span>
-        </div>
+        <span className="library-preview" title={`${layout.optodes.length} optodes, ${layout.pairs.length} channels`}>
+          <PatchPreview layout={layout} />
+        </span>
+        <strong title={layout.name}>{builtIn ? layout.name.replace('Shimadzu LIGHTNIRS ', 'Shimadzu ') : layout.name}</strong>
         <div className="library-card-actions">
           <button onClick={() => {
             if (!copyLayoutToEditor(entryKey)) return;
@@ -66,7 +60,7 @@ export function LayoutLibrary() {
               maxDistance: classic ? 40 : Math.ceil(Math.max(...distances) - 1e-8),
             });
           }}>EDIT</button>
-          <button disabled={placing || !layout.pairs.length} onClick={() => void placeIn3D(entryKey)}>LOAD TO 3D</button>
+          <button title="Load to 3D" aria-label="Load to 3D" disabled={placing || !layout.pairs.length} onClick={() => void placeIn3D(entryKey)}>3D</button>
           <button
             className="library-remove-button"
             aria-label={`Remove ${layout.name} from library`}
@@ -77,12 +71,16 @@ export function LayoutLibrary() {
       </div>
     );
   };
+  const matches = library.filter(entry => entry.layout.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const builtIns = matches.filter(entry => entry.source === 'builtin-rule');
+  const saved = matches.filter(entry => entry.source === 'project');
   return (
     <details className="control-block library-panel">
       <summary className="control-block-title"><span>PATCH LIBRARY</span><code>{library.length}</code></summary>
       <div className="library-list">
         <input type="search" aria-label="Search patches" placeholder="Search patches" value={query} onChange={event => setQuery(event.target.value)} />
-        {library.filter(entry => entry.layout.name.toLowerCase().includes(query.trim().toLowerCase())).map(renderEntry)}
+        {builtIns.length > 0 && <section><h4>BUILT-IN</h4>{builtIns.map(renderEntry)}</section>}
+        {saved.length > 0 && <section><h4>PROJECT</h4>{saved.map(renderEntry)}</section>}
       </div>
     </details>
   );

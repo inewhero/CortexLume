@@ -143,7 +143,7 @@ describe('LayoutEditor', () => {
       return a.uvMm.map((v, i) => v + t * (b.uvMm[i]! - v)).join(',');
     });
     expect(new Set(labels).size).toBe(28);
-    expect(useProjectStore.getState().toast).toBe('Check overlapping channels · CH5, CH7');
+    expect(useProjectStore.getState().toast).toBe('Check overlapping channels, CH5, CH7');
     expect(screen.getByText('Place in 3D')).toBeEnabled();
     fireEvent.click(screen.getByText('25–40'));
     fireEvent.click(screen.getByText('Solve Channel'));

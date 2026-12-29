@@ -11,7 +11,7 @@ import {
 describe('built-in patch catalog', () => {
   it('publishes immutable versioned presets with canonical geometry', () => {
     expect(BUILTIN_PATCH_CATALOG_VERSION).toBe(2);
-    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(19);
+    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(12);
     expect(Object.isFrozen(BUILTIN_PATCH_PRESETS)).toBe(true);
     expect(Object.isFrozen(BUILTIN_PATCH_PRESETS[0]!.layout.optodes)).toBe(true);
 
@@ -25,13 +25,6 @@ describe('built-in patch catalog', () => {
       'shimadzu-lightnirs-bilateral': [16, 20],
       'nirx-pfc-8s7d': [15, 20],
       'ninja-hd-18mm': [19, 42],
-      'cap-10-20-c3': [9, 12],
-      'cap-10-20-c4': [9, 12],
-      'cap-10-20-oz': [9, 12],
-      'cap-10-20-fpz': [15, 22],
-      'cap-10-20-central': [9, 8],
-      'cap-10-10-central': [9, 12],
-      'cap-10-5-central': [25, 40],
       'lumo-single': [7, 12],
       'hd-diamond-12mm': [25, 84],
       'hd-ring-16mm': [13, 18],

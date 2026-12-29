@@ -4,7 +4,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BUILTIN_PATCH_LAYOUTS } from '@cortexlume/core';
 import { useProjectStore } from '../store/projectStore';
-import { TEMPLATE_CAP_ANCHORS } from '@cortexlume/core';
 import { useEditorGrid } from '../lib/editorGrid';
 import { LayoutLibrary } from './LayoutLibrary';
 
@@ -32,8 +31,8 @@ describe('LayoutLibrary built-in overlay', () => {
       act(() => { id = state.placeLayout(layout); });
       const instance = useProjectStore.getState().project.instances.find(item => item.id === id);
       expect(instance).toBeDefined();
-      if (preset.templateAnchor) expect(instance!.anchorRasMm).toEqual(TEMPLATE_CAP_ANCHORS[preset.templateAnchor]);
-      if (preset.templateAnchor === 'Fpz') expect(instance!.rotationRad).toBe(Math.PI);
+      expect(instance!.anchorRasMm).toEqual([-55, -8, 70]);
+      expect(instance!.rotationRad).toBe(0);
     }
   });
 
@@ -41,11 +40,11 @@ describe('LayoutLibrary built-in overlay', () => {
     render(<LayoutLibrary />);
 
     fireEvent.click(screen.getByText('PATCH LIBRARY'));
-    expect(screen.getAllByText('BUILT-IN')).toHaveLength(BUILTIN_PATCH_LAYOUTS.length);
-    expect(screen.getAllByText(/^10-(5|10|20) ·/)).toHaveLength(7);
+    expect(screen.getByText('BUILT-IN')).toBeInTheDocument();
+    expect(screen.queryByText(/^10-(5|10|20)\b/)).not.toBeInTheDocument();
     expect(screen.getByTitle('3x5 grid 30 mm')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'EDIT' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
-    expect(screen.getAllByRole('button', { name: 'LOAD TO 3D' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
+    expect(screen.getAllByRole('button', { name: 'Load to 3D' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
     expect(screen.getAllByRole('button', { name: /Remove .* from library/ })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
 
     const beforeLayouts = useProjectStore.getState().project.layouts.length;

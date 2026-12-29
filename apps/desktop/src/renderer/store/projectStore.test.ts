@@ -182,7 +182,7 @@ describe('default optode matrix', () => {
     const state = useProjectStore.getState();
     const projectLayoutIds = new Set(state.project.layouts.map((layout) => layout.id));
 
-    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(19);
+    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(12);
     expect(state.library.slice(0, BUILTIN_PATCH_LAYOUTS.length).map((entry) => entry.layout.id))
       .toEqual(BUILTIN_PATCH_LAYOUTS.map((layout) => layout.id));
     expect(BUILTIN_PATCH_LAYOUTS.every((layout) => !projectLayoutIds.has(layout.id))).toBe(true);

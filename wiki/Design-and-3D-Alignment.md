@@ -18,26 +18,21 @@ The editor fits both wide and tall layouts into the available canvas. Use the mi
 
 ### Built-in patches
 
-Search **Patch Library** by system or site. **Edit** copies the geometry and selects a matching channel range. The colored thumbnail shows the source and detector pattern. Loading a patch leaves the project's acquisition metadata unchanged.
+Search **Patch Library** by device or array name. **Edit** copies the geometry and selects a matching channel range. The colored thumbnail shows the source and detector pattern. Loading a patch leaves the project's acquisition metadata unchanged.
 
-| Preset | Geometry and placement |
+| Preset | Geometry |
 | --- | --- |
-| 10-20 Motor | Separate 3 × 3 arrays centered on C3 and C4. Load both for bilateral coverage. Each uses five sources and four detectors at 30 mm, following a [published motor task](https://link.springer.com/article/10.1186/s12984-020-00803-1). |
-| 10-20 Frontal | The middle source of the lowest row sits at Fpz. The other two rows extend toward the crown, following a [3 × 5 example](https://faculty.ecnu.edu.cn/_upload/article/files/4b/24/7e1cf238467bbca92c457060f747/13d53112-7faa-4611-aa33-41ef992dd8ad.pdf#page=4). |
-| 10-20 Occipital | CortexLume 3 × 3 example centered on [Oz](https://orca.cardiff.ac.uk/id/eprint/132436/1/2020estererphd.pdf#page=152). |
-| 10-20 Cz cross | Fz, C3, Cz, C4 and Pz with intermediate sources at FCz, C1, C2 and CPz. |
-| 10-10 and 10-5 | Nine template sites from FC1 to CP2 around Cz. The 10-5 example adds 16 interpolated positions at half steps in local coordinates. |
 | Shimadzu LIGHTNIRS | [Forehead and bilateral holder examples](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/brochures/10359/333_c297e103b.pdf#page=4) with nominal 30 mm pitch. The split layout uses a 60 mm gap. |
 | NIRx | [Prefrontal 8S/7D example](https://pmc.ncbi.nlm.nih.gov/articles/PMC7892769/) with approximate planar Fp, AF and F rows. [NIRx caps](https://nirx.net/nirscap) allow multiple configurations. |
 | ninjaNIRS | Local 19-site example using the [18 mm hexagonal pattern](https://pmc.ncbi.nlm.nih.gov/articles/PMC11482177/). |
 | LUMO | [Single tile](https://www.gowerlabs.co.uk/lumospecs) with three sources and four detectors. The [hexagonal geometry](https://pmc.ncbi.nlm.nih.gov/articles/PMC7995199/) gives nine 10 mm and three 20 mm channels. |
 | HD diamond and ring | CortexLume examples with two source–detector distances per layout. |
 
-Standard site anchors apply on the bundled MNI152NLin6Asym scalp when no target is active. Actual cap positions vary with head circumference. Check device wiring, channel order and individual fit before acquisition. Use [digitization](Digitizer-and-Five-Point-Calibration) for measured positions.
+These presets define editable 2D geometry. Check device wiring, channel order and individual fit before acquisition. Use [digitization](Digitizer-and-Five-Point-Calibration) for measured positions.
 
 ### Placement
 
-Click **Place in 3D** to use the current design directly. To reuse it later, choose **Store patch**. In **Patch Library**, choose **Load to 3D** or drag the patch into **3D Align**. All three placement actions use the [active target](Functional-Targeting) when one is selected.
+Click **Place in 3D** to use the current design directly. To reuse it later, choose **Store patch**. In **Patch Library**, choose **3D** or drag the patch into **3D Align**. All three placement actions use the [active target](Functional-Targeting) when one is selected.
 
 Multiple instances can be loaded on one head. Each P01, P02, and later instance has independent placement and local optode edits. The eye control changes visibility; the × control deletes that instance.
 

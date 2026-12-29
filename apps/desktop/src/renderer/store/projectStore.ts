@@ -18,7 +18,6 @@ import type {
 } from '@cortexlume/contracts';
 import {
   BUILTIN_PATCH_PRESETS,
-  TEMPLATE_CAP_ANCHORS,
   DEFAULT_ADAPTIVE_KERNEL_SUPPORT_RADIUS_MM,
   instantiateBuiltinPatchLayout,
   type BuiltinPatchPresetId,
@@ -810,7 +809,7 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
             });
           }
         }
-        return { ...layout, templateAnchor: undefined, gridSpacingMm: pitchMm, optodes, pairs: [] };
+        return { ...layout, gridSpacingMm: pitchMm, optodes, pairs: [] };
       });
       set({ selectedOptodeId: null, editorTool: 'select' });
     },
@@ -976,14 +975,13 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       }));
       return copy.id;
     },
-    placeLayout: (input, anchorRasMm, rotationRad = 0) => {
+    placeLayout: (input, anchorRasMm = [-55, -8, 70], rotationRad = 0) => {
       const state = get();
       const entry = typeof input === 'string' ? resolveLibraryEntry(state.library, input) : undefined;
       const source = typeof input === 'string'
         ? entry?.layout ?? state.project.layouts.find((layout) => layout.id === input)
         : input;
       if (!source) return null;
-      const site = !anchorRasMm && source.templateAnchor;
       const instanceId = id();
       const timestamp = now();
       const placedName = `${source.name} P${String(state.project.instances.length + 1).padStart(2, '0')}`;
@@ -994,8 +992,8 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       const instance: LayoutInstance = {
         id: instanceId,
         definitionId: instanceLayout.id,
-        anchorRasMm: anchorRasMm ?? (site ? [...TEMPLATE_CAP_ANCHORS[site]] : [-55, -8, 70]),
-        rotationRad: site === 'Fpz' ? rotationRad + Math.PI : rotationRad,
+        anchorRasMm,
+        rotationRad,
         mappingRotationRad: 0,
         visible: true,
         locked: true,

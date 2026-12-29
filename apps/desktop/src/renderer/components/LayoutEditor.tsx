@@ -88,7 +88,7 @@ export function LayoutEditor() {
 
   useEffect(() => {
     setSpacingDraft(String(spacing));
-    setFocusUv([0, layout?.templateAnchor === 'Fpz' ? 30 : 0]);
+    setFocusUv([0, 0]);
     setZoom(1);
     setPan([0, 0]);
     setMenu(null);
@@ -161,8 +161,8 @@ export function LayoutEditor() {
     const overlaps = throughOptodes(solved);
     if (overlaps.length) {
       const names = overlaps.map(pair => 'CH' + pair.channelNumber).join(', ');
-      state.setToast('Check overlapping channels · ' + names);
-    } else if (state.toast?.startsWith('Check overlapping channels · ')) {
+      state.setToast('Check overlapping channels, ' + names);
+    } else if (state.toast?.startsWith('Check overlapping channels, ')) {
       state.setToast(null);
     }
   };
@@ -293,7 +293,7 @@ export function LayoutEditor() {
               }
             }}
           />
-          <span>{layout.optodes.length} optodes · {layout.pairs.length} channels</span>
+          <span>{layout.optodes.length} optodes　{layout.pairs.length} channels</span>
         </div>
         <div className="history-controls">
           <div className="zoom-controls">
@@ -546,7 +546,7 @@ export function LayoutEditor() {
           onClick={() => setChannelIndexExpanded((value) => !value)}
         >
           <span>CHANNEL INDEX</span>
-          <code>{layout.pairs.length} · {channelIndexExpanded ? '−' : '+'}</code>
+          <code>{layout.pairs.length}　{channelIndexExpanded ? '−' : '+'}</code>
         </button>
         <div className="collapsible-control-body">
           {toast?.startsWith('Channel number conflict:') && (
