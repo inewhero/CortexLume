@@ -2,13 +2,15 @@
 
 CortexLume is a Windows workstation for designing fNIRS source–detector arrays, placing them on a template head, checking functional and anatomical coverage, validating digitized geometry, and exporting results for downstream analysis.
 
+[Watch the desktop demo (17 seconds)](./media/CortexLume.mp4)
+
 ## Start here
 
 1. [Install CortexLume and complete the first launch](Installation-and-First-Launch).
-2. [Design an array and align it in 3D](Design-and-3D-Alignment).
-3. Add a functional target with [Quick Target or a NIfTI map](Functional-Targeting).
+2. Choose a [Neurosynth, atlas or NIfTI target](Functional-Targeting) if you want guided placement.
+3. [Design an array and align it in 3D](Design-and-3D-Alignment).
 4. If measured coordinates are available, [calibrate and match digitizer data](Digitizer-and-Five-Point-Calibration).
-5. [Save the project or export CSV, BIDS-NIRS, BrainNet, and AtlasViewer files](Projects-and-Exports).
+5. [Save the project or print a Setup PDF or export CSV, BIDS-NIRS, BrainNet, and AtlasViewer files](Projects-and-Exports).
 
 ## The three work areas
 

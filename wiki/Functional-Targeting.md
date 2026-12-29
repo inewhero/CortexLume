@@ -2,14 +2,16 @@
 
 CortexLume supports one active target at a time. Choose a Quick Target, a Harvard–Oxford atlas region, or an imported NIfTI map. Changing the target leaves existing patches in place.
 
-## Quick Target
+## Neurosynth
 
-1. Open **Choose target** at the top of **Optode Design** and select **Quick Target**.
-2. Search for a cognitive term or a close synonym.
+1. Open **Choose target** at the top of **Optode Design** and select **Neurosynth**.
+2. Type a term or synonym. Each result shows its study count. Press **Search** to refresh the local results.
 3. Select a result to load its literature-derived surface map.
 4. Check the channels in the 2D editor and click **Place in 3D**. CortexLume starts the patch at the highest-ranked valid position and rotation that avoids visible patches. You can adjust it in **3D Align**.
 
-Quick Target uses the installed offline catalog of curated Neurosynth association-test maps. Click the target name to change it or **×** to restore default placement for future patches.
+![Neurosynth results and study counts](./media/neurosynth.png)
+
+The Quick Target catalog contains curated Neurosynth association-test maps. Click the target name to change it or **×** to restore default placement for future patches.
 
 The visible heatmap is a surface guide, not a new patch. Its color scale appears in the 3D legend. Toggle **FMAP Functional map** in **Info Panel → Anatomy Layers** without deleting the target.
 

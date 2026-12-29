@@ -31,6 +31,10 @@ A useful planning request states:
 
 If no geometry is specified, CortexLume's standard planning default is one 5 × 3 patch with 30 mm pitch, alternating Sources and Detectors, 25–40 mm long channels, and no short channels.
 
+### Compare built-in arrays
+
+Ask the agent to call `list_patch_library` with `summaryOnly` set to true. Compare the pitch and S/D and channel counts, then request the full geometry by `presetId`. A device name identifies a planar example and does not configure acquisition hardware.
+
 ### Quick Target example
 
 ```text
@@ -136,7 +140,7 @@ The Agent-generated planning record remains in the project for provenance. Manua
 - The Agent can only use folders explicitly authorized as MCP roots.
 - Missing, altered, or unavailable scientific assets stop planning instead of falling back to approximate geometry.
 - Project saving creates a unique derived filename and never overwrites an existing project.
-- Screenshot capture validates both the project and output against authorized roots, uses a deterministic camera contract, and creates a unique transparent PNG without overwriting.
+- Scientific PNG capture validates both the project and output against authorized roots, uses a deterministic camera contract, and creates a unique transparent PNG without overwriting.
 - BrainNet and AtlasViewer export validate both paths, create unique no-overwrite bundle folders, and return generated paths and warnings without launching downstream applications.
 - Layout projection, collision, overlap, coverage, and robustness checks use the shared CortexLume core.
 - Opening an Agent project remains a human review step; CortexLume does not silently approve it on your behalf.

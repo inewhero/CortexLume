@@ -14,6 +14,12 @@ The 2D editor starts with a standard 5 × 3, 30 mm layout. Red circles are Sourc
 
 The editor fits both wide and tall layouts into the available canvas. Use the minus, percentage, and plus controls for manual zoom.
 
+## Number multiple patches
+
+**Advanced → Continue optode and channel numbering** is on by default. Each new placement offsets S, D and CH separately using the highest existing numbers, including hidden patches. For example, after S1–S8, D1–D7 and CH1–CH22, a second starter patch begins at S9, D8 and CH23.
+
+Turn the option off before placement to keep the original numbers. Existing instances and library definitions stay unchanged. Use the patch ID to distinguish repeated numbers.
+
 ## Store and load reusable patches
 
 ### Built-in patches
@@ -36,7 +42,11 @@ Click **Place in 3D** to use the current design directly. To reuse it later, cho
 
 Multiple instances can be loaded on one head. Each P01, P02, and later instance has independent placement and local optode edits. The eye control changes visibility; the × control deletes that instance.
 
+Built-in entries are read-only. To keep a variation, edit a copy and store it. Removing a saved library entry requires confirmation.
+
 ## Place a patch in 3D Align
+
+The camera focuses on the first placement in an empty scene. Later placements preserve your view. If the best target position is occupied, check the placement message and inspect the alternative fit.
 
 The 3D workspace separates camera control from patch control:
 
@@ -74,6 +84,8 @@ Load at least one visible patch, then choose one of the mutually exclusive modes
 
 - **Overall Mosaic** colors the principal Harvard–Oxford cortical regions intersected by the channel geometry.
 - **Single Region** isolates one region selected from the resulting list.
+
+![Overall mosaic with a projected patch](./media/coverage.png)
 
 Selecting the active mode again turns coverage off. Functional Map and Anatomical Coverage are alternative overlays; their underlying data remains available when you switch views.
 

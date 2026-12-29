@@ -2,11 +2,20 @@
 
 ## Save an editable project
 
-Set a clear **Project Name**, then choose **Info Panel → Workflow → Project → Save**. CortexLume writes a `.cortexlume` archive containing editable layouts, independent 3D patch instances, projection settings, functional targets, digitizer sessions, device settings, and planning provenance.
+Set a clear **Project Name**, then choose **Info Panel → Save**. CortexLume writes a `.cortexlume` archive containing editable layouts, independent 3D patch instances, projection settings, functional targets, digitizer sessions, device settings, and planning provenance.
 
 Use **Open** to restore a project and **New** to start again. CortexLume prompts before replacing unsaved work. When an older supported project format is opened, the application migrates it in memory; saving creates the current format.
 
 Keep `.cortexlume` as the master design file. Exports are downstream snapshots and cannot replace the editable project.
+
+## Print a setup sheet
+
+Show the patches you need in **3D Align**, then select **Export → Setup PDF**. Print the single A4 page in color or grayscale.
+
+- Match each focus view to its patch ID. Use the labeled scalp landmarks and faint 10–10 lines for orientation.
+- Read the overview from left to right as left, anterior, top, posterior and right. Outlines show the visible arrays.
+- Use the flat diagrams for channel numbers. The boxed A/P/L/R markers follow the corresponding focus view. The drawings preserve planar spacing and are scaled to fit the page.
+- Record Nz, Cz, Iz, LPA and RPA on the measurement row. The remaining lines are for notes.
 
 ## CSV export
 
