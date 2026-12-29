@@ -1,9 +1,9 @@
 import { FIVE_POINT_LABELS } from './digitizer';
 import * as THREE from 'three';
 import type { Vec3 } from '@cortexlume/contracts';
-import { fittedOptodePositions, threeFromRas } from './geometry';
+import { threeFromRas } from './geometry';
 import { getFieldModel } from './fieldModel';
-import type { printPatches } from './fieldDiagram';
+import { directionBoxes, drawDirections, type printPatches } from './fieldDiagram';
 
 const rows = [
   'Fp1 Fpz Fp2',
@@ -34,14 +34,7 @@ const vector = (p: Vec3) => new THREE.Vector3(...threeFromRas(p));
 // projection, camera and selection. Draw symbols in page pixels for print.
 export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnType<typeof printPatches>) {
   const { head, markers } = getFieldModel();
-  const contacts = patches.map((patch) => {
-    const fitted = fittedOptodePositions(patch.layout, patch.instance);
-    return {
-      ...patch,
-      anchor: vector(patch.instance.anchorRasMm),
-      points: patch.layout.optodes.map((o) => ({ ...o, point: vector(fitted.get(o.id)!) })),
-    };
-  });
+  const contacts = patches;
   const marks = new Map(markers.map((m) => [m.label, vector(head.projectScalp(m.rasMm))]));
   // Circular sections in 3D, sampled before projection so each camera can
   // discard the far side while keeping the visible portion of an edge.
@@ -89,12 +82,19 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
     focus?: (typeof contacts)[number],
   ) {
     const half = span / 2;
-    const camera = new THREE.OrthographicCamera((-half * w) / h, (half * w) / h, half, -half, 1, 1000);
     const detail = !!focus;
-    const at = focus?.anchor ?? (dir.y === 1 ? center : new THREE.Vector3(0, -22, 12));
-    camera.position.copy(at).addScaledVector(dir, 400);
-    if (Math.abs(dir.y) > 0.94) camera.up.set(0, 0, -1);
-    camera.lookAt(at);
+    const camera = focus?.camera.clone() ?? new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
+    camera.left = (-half * w) / h;
+    camera.right = (half * w) / h;
+    camera.top = half;
+    camera.bottom = -half;
+    camera.updateProjectionMatrix();
+    if (!focus) {
+      const at = dir.y === 1 ? center : new THREE.Vector3(0, -22, 12);
+      camera.position.copy(at).addScaledVector(dir, 400);
+      if (dir.y === 1) camera.up.set(0, 0, -1);
+      camera.lookAt(at);
+    }
     camera.updateMatrixWorld();
     key.position.copy(dir).add(new THREE.Vector3(-0.3, 0.6, -0.25));
     gl.setSize(w, h, false);
@@ -163,16 +163,23 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
       ctx.arc(p.x, p.y, detail ? 5 : 3, 0, 2 * Math.PI);
       ctx.fill();
     }
-    const obstacles: (Point & { halfWidth: number; halfHeight: number })[] = [];
+    const directions = focus ? directionBoxes(camera, x + w / 2, y + h / 2, w / 2 - 36, h / 2 - 36, 30) : [];
+    const obstacles: (Point & { halfWidth: number; halfHeight: number })[] = directions.map((p) => ({
+      ...p,
+      halfWidth: 27,
+      halfHeight: 27,
+    }));
     for (const patch of contacts) {
       if (detail && patch !== focus) continue;
       const coords = new Map(patch.points.map((o) => [o.id, projectPoint(o.point)]));
-      ctx.strokeStyle = '#292f34';
-      ctx.lineWidth = detail ? 5.5 : 3.5;
-      for (const pair of patch.layout.pairs) line(coords.get(pair.sourceId), coords.get(pair.detectorId));
-      const radius = detail
-        ? Math.max(11, Math.min(26, (0.31 * layoutSpacing(patch.layout.pairs) * h) / span))
-        : 9;
+      const spacing = layoutSpacing(patch.layout.pairs);
+      for (const pair of patch.layout.pairs) {
+        const long = pair.nominalDistanceMm > spacing * 1.4;
+        ctx.strokeStyle = long ? '#526067' : '#292f34';
+        ctx.lineWidth = detail ? (long ? 2.6 : 4.5) : long ? 1.5 : 2.5;
+        line(coords.get(pair.sourceId), coords.get(pair.detectorId));
+      }
+      const radius = detail ? Math.max(11, Math.min(26, (0.31 * spacing * h) / span)) : 9;
       for (const opt of patch.points) {
         const p = coords.get(opt.id);
         if (!p) continue;
@@ -249,6 +256,7 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
         tag(position, name, 32);
       }
     }
+    if (detail) drawDirections(ctx, directions, 30);
     ctx.restore();
     ctx.fillStyle = '#17272c';
     ctx.textAlign = 'center';
@@ -259,9 +267,9 @@ export function drawFieldViews(ctx: CanvasRenderingContext2D, patches: ReturnTyp
     const cell = 2240 / contacts.length;
     contacts.forEach((focus, i) => {
       const width = Math.min(1320, Math.floor(cell - 16));
-      const axis = focus.anchor.clone().sub(center).normalize();
-      const extent = Math.max(66, ...focus.points.map((o) => o.point.distanceTo(focus.anchor)));
-      const span = extent * 2.32 * Math.max(1, 840 / width);
+      const axis = focus.axis;
+      const extent = Math.max(40, ...focus.points.map((o) => o.point.distanceTo(focus.anchor)));
+      const span = extent * 2.65 * Math.max(1, 840 / width);
       view(focus.number, 120 + cell * (i + 0.5) - width / 2, 270, width, 840, axis, span, focus);
     });
     const dirs: Vec3[] = [
