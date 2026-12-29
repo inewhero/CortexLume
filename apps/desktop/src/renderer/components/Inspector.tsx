@@ -1,3 +1,4 @@
+import { selectionAtlas } from '../lib/selectionAtlas';
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   channelProjection,
@@ -88,7 +89,7 @@ export function Inspector() {
   const transmissionDepthMm = pair
     ? channelPath?.kernel.effectiveDepthMm ?? overrideDepthMm ?? maximumDepthMm
     : maximumDepthMm;
-  // Inspect the displayed cortical contact. Coverage and path exports use separate metrics.
+  const atlasPathKey = JSON.stringify(channelPath?.points);
   const cortical = channelPath?.corticalContact ?? (scalp ? projectToCorticalContact(scalp) : undefined);
   const depthControl = (
     <label className="parameter-field projection-depth">
@@ -168,15 +169,15 @@ export function Inspector() {
     let current = true;
     setCorticalRegions([]);
     if (!cortical || !window.cortexlume) return () => { current = false; };
-    void window.cortexlume.science.atlasLookup(cortical, project.projectionSettings.atlasProbabilityThreshold)
-      .then((values) => {
+    void selectionAtlas(cortical, channelPath?.points, project.projectionSettings.atlasProbabilityThreshold)
+      ?.then((values) => {
         if (current) setCorticalRegions(values.map((value) => ({ label: value.labelEn, probability: value.probability })));
       })
       .catch(() => {
         if (current) setCorticalRegions([]);
       });
     return () => { current = false; };
-  }, [cortical?.[0], cortical?.[1], cortical?.[2], pair?.id, project.projectionSettings.atlasProbabilityThreshold]);
+  }, [cortical?.[0], cortical?.[1], cortical?.[2], pair?.id, atlasPathKey, project.projectionSettings.atlasProbabilityThreshold]);
 
 
   const openProject = async () => {

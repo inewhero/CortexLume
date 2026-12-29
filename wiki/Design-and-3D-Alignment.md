@@ -78,7 +78,7 @@ Under **Projection**:
 - **Cortex** places optode markers on the cortical surface.
 - Enable **Anatomical Coverage** to adjust the automatic depth cap. Select a channel to see its effective depth or override it in **Selection**. Depth changes the sensitivity model and depth target. The cortical contact stays fixed.
 
-Select an optode or channel in the 3D view to inspect scalp MNI, cortical MNI, distance, and the strongest Harvard–Oxford region probabilities in **Selection**. Atlas probability uses the cortical contact voxel for both optodes and channels. Values retain the atlas scale and may sum to less than 100%. Channel path averages in exports can differ.
+Select an optode or channel in the 3D view to inspect scalp MNI, cortical MNI, distance, and the strongest Harvard–Oxford region probabilities in **Selection**. Both the tooltip and Selection show channel probabilities averaged along the channel path. For an optode, they use the cortical contact voxel. These probabilities can sum to less than 100% and are independent of regional coverage.
 
 ## Inspect anatomical coverage
 

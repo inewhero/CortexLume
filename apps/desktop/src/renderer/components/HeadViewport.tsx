@@ -1,3 +1,4 @@
+import { selectionAtlas } from '../lib/selectionAtlas';
 import { registerFieldModel } from '../lib/fieldModel';
 import { Html, Line, OrbitControls, useGLTF } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -114,12 +115,13 @@ function tooltipPosition(object: THREE.Object3D, camera: THREE.Camera, size: { w
   return [left, Math.max(6, Math.min(top, size.height - bottomInset - 144))];
 }
 
-function AtlasTopRegion({ point }: { point: Vec3 }) {
+function AtlasTopRegion({ point, path }: { point: Vec3; path?: Vec3[] }) {
+  const pathKey = JSON.stringify(path);
   const threshold = useProjectStore((state) => state.project.projectionSettings.atlasProbabilityThreshold);
   const [label, setLabel] = useState('No atlas label');
   useEffect(() => {
     let current = true;
-    const lookup = window.cortexlume?.science.atlasLookup(point, threshold);
+    const lookup = selectionAtlas(point, path, threshold);
     setLabel('Locating region…');
     void lookup?.then((regions) => {
       if (!current) return;
@@ -127,7 +129,7 @@ function AtlasTopRegion({ point }: { point: Vec3 }) {
       setLabel(top ? `${top.labelEn} ${Math.round(top.probability * 100)}%` : 'No atlas label');
     }).catch(() => { if (current) setLabel('Atlas unavailable'); });
     return () => { current = false; };
-  }, [point?.[0], point?.[1], point?.[2], threshold]);
+  }, [point?.[0], point?.[1], point?.[2], pathKey, threshold]);
   return <span>{label}</span>;
 }
 
@@ -843,7 +845,7 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
               <span>Cortex MNI: {formatRas(sensitivity.corticalContact)}</span>
               <span>Target MNI: {formatRas(sensitivity.target)}</span>
               <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm, effective depth: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
-              <AtlasTopRegion point={sensitivity.corticalContact} />
+              <AtlasTopRegion point={sensitivity.corticalContact} path={sensitivity.points} />
             </div>
           </Html>}
         </group>;
