@@ -19,8 +19,8 @@ The visible heatmap is a surface guide, not a new patch. Its color scale appears
 
 Choose **Optode Design → Choose target → NIfTI…**. Select the template space before choosing the file.
 
-- **MNI152NLin6Asym · CortexLume 1 mm**: exact 182 × 218 × 182 RAS+ grid;
-- **MNI152 · FSL / legacy Neurosynth 2 mm**: exact 91 × 109 × 91 FSL-LAS grid or its accepted RAS-equivalent form.
+- **MNI152NLin6Asym (CortexLume 1 mm)**: exact 182 × 218 × 182 RAS+ grid;
+- **MNI152 (FSL or legacy Neurosynth 2 mm)**: exact 91 × 109 × 91 FSL-LAS grid or its accepted RAS-equivalent form.
 
 Select one 3D continuous `.nii` or `.nii.gz` statistical volume. The file must have a valid qform or sform, millimetre units, the declared affine, and positive cortical values. CortexLume rejects 4D images, label atlases, CIFTI/fsaverage data, Talairach data, subject-native images, and unsupported template grids instead of guessing a transform.
 

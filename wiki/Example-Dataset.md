@@ -25,7 +25,7 @@ Each case is self-contained. Its `.cortexlume` file is the editable project, whi
 | `04-digitizer-polhemus` | Match a complete MNE/Polhemus digitizer array | `polhemus-input.cortexlume` |
 | `05-nifti-functional-target` | Validate and map a NIfTI statistical target | `nifti-import-input.cortexlume` |
 
-## 01 — Quick start
+## 1. Quick start
 
 Open `quick-start.cortexlume`. A standard 5 × 3 patch with 30 mm pitch is already placed on the left frontoparietal scalp.
 
@@ -36,7 +36,7 @@ Open `quick-start.cortexlume`. A standard 5 × 3 patch with 30 mm pitch is alrea
 
 `data/layout-spec.json` records the example's geometry and numbering convention.
 
-## 02 — Complex irregular patch
+## 2. Complex irregular patch
 
 Open `irregular-patch.cortexlume` to inspect a 25-optode asymmetric layout created from an active-cell mask.
 
@@ -47,7 +47,7 @@ Open `irregular-patch.cortexlume` to inspect a 25-optode asymmetric layout creat
 
 `data/active-cell-mask.json` is the machine-readable source geometry.
 
-## 03 — Manual five-point calibration
+## 3. Manual five-point calibration
 
 Open `five-point-calibrated.cortexlume` first if you want to inspect the completed result. The original P01 is hidden and its calibrated derivative is active.
 
@@ -61,7 +61,7 @@ To repeat the workflow:
 
 The source patch is preserved and hidden rather than overwritten.
 
-## 04 — MNE/Polhemus digitizer correspondence
+## 4. MNE/Polhemus digitizer correspondence
 
 `data/polhemus_full_array.eeg` contains five fiducials followed by 15 optode points in metres. Open `polhemus-calibrated.cortexlume` to inspect the completed reference result.
 
@@ -77,7 +77,7 @@ To repeat the import:
 
 The headerless optode rows intentionally appear as `UNKNOWN`, matching a common Polhemus/MNE export pattern. CortexLume resolves their correspondence geometrically.
 
-## 05 — NIfTI functional target
+## 5. NIfTI functional target
 
 This case uses a synthetic continuous bilateral occipital z-statistic volume on the accepted legacy Neurosynth/FSL MNI152 2 mm grid. It demonstrates the import workflow; it is not a biological result.
 
@@ -87,7 +87,7 @@ To repeat validation:
 
 1. Open `nifti-import-input.cortexlume`.
 2. Choose **Optode Design → Choose target → NIfTI…**.
-3. Declare **MNI152 · FSL / legacy Neurosynth 2 mm**.
+3. Declare **MNI152 (FSL or legacy Neurosynth 2 mm)**.
 4. Select `data/bilateral_visual_target_z.nii.gz`.
 5. Review the recognized grid, affine diagnostics, value range, and non-zero voxel count.
 6. Choose **Use Target** when the dialog reports **Ready to Import**.
