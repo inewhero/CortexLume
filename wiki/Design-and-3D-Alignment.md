@@ -22,7 +22,7 @@ Search **Patch Library** by device or array name. **Edit** copies the geometry a
 
 | Preset | Geometry |
 | --- | --- |
-| Shimadzu LIGHTNIRS | [Forehead and bilateral holder examples](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/brochures/10359/333_c297e103b.pdf#page=4) with nominal 30 mm pitch. The split layout uses a 60 mm gap. |
+| Shimadzu LIGHTNIRS | [2 × 8 and single 2 × 4 holder examples](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/brochures/10359/333_c297e103b.pdf#page=4) with nominal 30 mm pitch. |
 | NIRx | [Prefrontal 8S/7D example](https://pmc.ncbi.nlm.nih.gov/articles/PMC7892769/) with approximate planar Fp, AF and F rows. [NIRx caps](https://nirx.net/nirscap) allow multiple configurations. |
 | ninjaNIRS | Local 19-site example using the [18 mm hexagonal pattern](https://pmc.ncbi.nlm.nih.gov/articles/PMC11482177/). |
 | LUMO | [Single tile](https://www.gowerlabs.co.uk/lumospecs) with three sources and four detectors. The [hexagonal geometry](https://pmc.ncbi.nlm.nih.gov/articles/PMC7995199/) gives nine 10 mm and three 20 mm channels. |

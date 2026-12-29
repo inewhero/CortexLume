@@ -1133,7 +1133,7 @@ export type FitPlacementResponse = z.infer<typeof FitPlacementResponseSchema>;
 export const PatchPresetIdSchema = z.enum([
   '1s4d-cross-30mm', 'grid-2x2-30mm', 'grid-3x3-30mm', 'grid-3x5-30mm', 'grid-4x4-30mm',
   'shimadzu-lightnirs-2x8',
-  'shimadzu-lightnirs-bilateral',
+  'shimadzu-lightnirs-2x4',
   'nirx-pfc-8s7d',
   'ninja-hd-18mm',
   'lumo-single',

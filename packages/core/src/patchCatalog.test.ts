@@ -22,7 +22,7 @@ describe('built-in patch catalog', () => {
       'grid-3x5-30mm': [15, 22],
       'grid-4x4-30mm': [16, 24],
       'shimadzu-lightnirs-2x8': [16, 22],
-      'shimadzu-lightnirs-bilateral': [16, 20],
+      'shimadzu-lightnirs-2x4': [8, 10],
       'nirx-pfc-8s7d': [15, 20],
       'ninja-hd-18mm': [19, 42],
       'lumo-single': [7, 12],

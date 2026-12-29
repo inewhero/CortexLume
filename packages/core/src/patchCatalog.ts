@@ -152,16 +152,12 @@ function distanceSpec(name: string, description: string, pitchMm: number, sites:
   return { name, description, pitchMm, optodes, pairKeys };
 }
 
-function lightNirs(split: boolean): MutableLayoutSpec {
+function lightNirs(columns: 4 | 8): MutableLayoutSpec {
   const sites: Site[] = [];
-  for (const center of split ? [-75, 75] : [0]) {
-    const cols = split ? 4 : 8;
-    for (let x = 0; x < cols; x++) {
-      for (let y = 0; y < 2; y++) sites.push([center + (x - (cols - 1) / 2) * 30, 15 - y * 30, (x + y) % 2 === 0]);
-    }
+  for (let x = 0; x < columns; x++) {
+    for (let y = 0; y < 2; y++) sites.push([(x - (columns - 1) / 2) * 30, 15 - y * 30, (x + y) % 2 === 0]);
   }
-  return distanceSpec('Shimadzu LIGHTNIRS ' + (split ? '2×4 + 2×4' : '2×8'),
-    'Nominal 30 mm holder example.', 30, sites, 30);
+  return distanceSpec('Shimadzu LIGHTNIRS 2×' + columns, 'Nominal 30 mm holder example.', 30, sites, 30);
 }
 
 function ninjaHex() {
@@ -200,8 +196,8 @@ const SPECS: Record<BuiltinPatchPresetId, MutableLayoutSpec> = {
   'grid-3x3-30mm': gridSpec(3, 3),
   'grid-3x5-30mm': gridSpec(3, 5),
   'grid-4x4-30mm': gridSpec(4, 4),
-  'shimadzu-lightnirs-2x8': lightNirs(false),
-  'shimadzu-lightnirs-bilateral': lightNirs(true),
+  'shimadzu-lightnirs-2x8': lightNirs(8),
+  'shimadzu-lightnirs-2x4': lightNirs(4),
   'nirx-pfc-8s7d': distanceSpec('NIRx PFC 8S7D', 'Nominal prefrontal example in Fp, AF and F rows.', 25, [
     [-32, 25, false], [0, 25, true], [32, 25, false],
     [-55, 0, true], [-30, 0, true], [0, 0, false], [30, 0, true], [55, 0, true],
@@ -225,8 +221,8 @@ function deepFreeze<T>(value: T): T {
 export const BUILTIN_PATCH_PRESETS: readonly BuiltinPatchPreset[] = deepFreeze(
   BUILTIN_PATCH_PRESET_IDS.map((id): BuiltinPatchPreset => {
     const grid = /^grid-(\d+)x(\d+)-30mm$/.exec(id);
-    const rows = grid ? Number(grid[1]) : id === 'shimadzu-lightnirs-2x8' ? 2 : null;
-    const columns = grid ? Number(grid[2]) : id === 'shimadzu-lightnirs-2x8' ? 8 : null;
+    const rows = grid ? Number(grid[1]) : id.startsWith('shimadzu-lightnirs-') ? 2 : null;
+    const columns = grid ? Number(grid[2]) : id === 'shimadzu-lightnirs-2x8' ? 8 : id === 'shimadzu-lightnirs-2x4' ? 4 : null;
     return {
       id,
       version: 1,
