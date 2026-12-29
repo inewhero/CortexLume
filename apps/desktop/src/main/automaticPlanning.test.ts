@@ -179,3 +179,12 @@ it('matches MCP rankings, recommendation and archived request hash for the same 
     await server.close();
   }
 }, 90_000);
+
+it('places a live patch without requiring atlas enrichment or a mounted viewport', async () => {
+  const scienceRequest = vi.fn(async () => { throw new Error('offline'); });
+  const result = await run(AutomaticPlanningRequestSchema.parse({ ...request, target, occupied: [] }), {
+    ...options, scienceRequest, signal: new AbortController().signal,
+  });
+  expect(scienceRequest).not.toHaveBeenCalled();
+  expect(result.placement).toMatchObject({ rank: 1, adjusted: false });
+}, 60_000);

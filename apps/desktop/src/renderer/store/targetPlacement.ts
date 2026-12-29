@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LayoutDefinition, PlanningStage } from '@cortexlume/contracts';
+import type { LayoutDefinition, PlanningStage, Vec3 } from '@cortexlume/contracts';
 import { findLayoutOverlaps } from '../lib/geometry';
 import { resolveLibraryEntry, useProjectStore } from './projectStore';
 
@@ -40,15 +40,35 @@ export async function placeIn3D(input: string | LayoutDefinition) {
     if (current() && (next.project !== project || next.library !== state.library)) cancelPlacement();
   });
   try {
+    // A hidden original replaced by calibration is history. Manually hidden
+    // patches still occupy space and must remain safe when shown again.
+    const replaced = new Set(project.instances.filter(item => item.digitizerSessionId)
+      .map(item => item.derivedFromInstanceId));
+    const existing = project.instances.filter(item => item.visible !== false || !replaced.has(item.id));
+    const occupied = existing.map(instance => {
+      const definition = project.layouts.find(item => item.id === instance.definitionId);
+      if (!definition) throw new Error('Missing patch definition');
+      return { layout: definition, instance };
+    });
     const result = await api.generate({
+      occupied,
       target, patches: [{ layout }],
       longChannelRangeMm: [Math.max(5, Math.min(25, ...long)), Math.min(80, Math.max(40, ...long))],
       optodeRadiusMm: settings.optodeRadiusMm ?? 3.6,
-      transmissionDepthMm: Math.max(5, settings.defaultDepthMm ?? 25),
+      transmissionDepthMm: Math.min(40, Math.max(5, settings.defaultDepthMm ?? 25)),
       seed: 'cortexlume',
     });
     if (!result || !current()) return;
-    const existing = project.instances.filter(item => item.visible !== false);
+    const place = (pose: { anchorRasMm: Vec3; rotationRad: number }, rank: number, adjusted: boolean) => {
+      unsubscribe();
+      const id = state.placeLayout(input, pose.anchorRasMm, pose.rotationRad);
+      if (id && (adjusted || rank > 1)) {
+        state.setToast(`Non-optimal placement: ${adjusted ? 'adjusted' : 'used'} candidate #${rank} to avoid overlap.`);
+      }
+      return id;
+    };
+    if (result.placement) return place(result.placement, result.placement.rank, result.placement.adjusted);
+    // Also accept full planning previews from older workers.
     const ranked = result.projects[0]?.planning?.candidates ?? [];
     for (const candidate of [...ranked].sort((a, b) => a.rank - b.rank)) {
       if (!candidate.accepted) continue;
@@ -56,15 +76,21 @@ export async function placeIn3D(input: string | LayoutDefinition) {
       const pose = plan?.instances[0];
       if (!pose || !plan) continue;
       if (existing.length) {
-        const overlaps = findLayoutOverlaps([...project.layouts, ...plan.layouts], [...existing, pose]);
+        const preview = { ...pose, definitionId: 'preview-layout' };
+        const overlaps = findLayoutOverlaps([...project.layouts, { ...layout, id: preview.definitionId }],
+          [...existing, preview], Math.max(12, 2 * settings.optodeRadiusMm));
         if (overlaps.some(pair => pair.a === pose.id || pair.b === pose.id)) continue;
       }
-      unsubscribe();
-      return state.placeLayout(input, pose.anchorRasMm, pose.rotationRad);
+      return place(pose, candidate.rank, false);
     }
     state.setToast('No free placement on this target. Move a patch or clear the target.');
-  } catch {
-    if (current()) state.setToast('Target placement failed. Check channels or clear the target to place manually.');
+  } catch (error) {
+    if (!current()) return;
+    const reason = error instanceof Error ? error.message : String(error);
+    state.setToast(/cranial scalp|valid placement|distinct scalp/.test(reason)
+      ? 'No supported fit near this target. Try a smaller patch or check channel spacing.'
+      : /channel/.test(reason) ? 'Check source and detector channels before placing this patch.'
+      : 'Could not verify a safe target position. Check the head model and target, then retry.');
   } finally {
     stop();
     unsubscribe();

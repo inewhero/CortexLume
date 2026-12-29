@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { FunctionalTargetMapSchema, type FunctionalTargetMap, type PlanningStage } from '@cortexlume/contracts';
-import { loadHeadModelFromAssets, validatePlannerPatchSpecs, type PlannerPatchSpec } from '@cortexlume/core/node';
+import { loadHeadModelFromAssets, planTargetPlacement, validatePlannerPatchSpecs, type PlannerPatchSpec } from '@cortexlume/core/node';
 import { buildPlannedProject, generateLayoutPlan, loadTargetProfile } from './planningService';
 import type { PlanningJob, PlanningMessage } from './automaticPlanning';
 
@@ -36,6 +36,12 @@ async function run(job: PlanningJob) {
     ? FunctionalTargetMapSchema.parse(await scienceRequest('/v1/atlas/cortical-region-target', { label: request.target.label }))
     : request.target;
   const assets = await loadHeadModelFromAssets(job.templateRoot);
+  if (request.occupied) {
+    onProgress('search');
+    const result = planTargetPlacement(assets.headModel, { ...request, target, patches }, request.occupied);
+    send({ type: 'complete', result });
+    return;
+  }
   const profile = await loadTargetProfile(assets, target, scienceRequest);
   const plan = await generateLayoutPlan(assets, target, profile,
     'kind' in request.target ? request.target : describeTarget(target),

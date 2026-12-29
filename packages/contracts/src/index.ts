@@ -1142,6 +1142,11 @@ export const PatchPresetIdSchema = z.enum([
 ]);
 
 export const AutomaticPlanningRequestSchema = z.object({
+  // Presence selects interactive placement, including an empty head.
+  occupied: z.array(z.object({
+    layout: LayoutDefinitionSchema,
+    instance: LayoutInstanceSchema,
+  })).max(PROJECT_GRAPH_LIMITS.instances).optional(),
   target: z.union([
     FunctionalTargetMapSchema,
     z.object({ kind: z.literal('harvard-oxford-region'), label: z.string().trim().min(1).max(256) }).strict(),
@@ -1169,6 +1174,7 @@ export const AutomaticPlanningRequestSchema = z.object({
 }).strict();
 export type AutomaticPlanningRequest = z.infer<typeof AutomaticPlanningRequestSchema>;
 export interface AutomaticPlanningResult {
+  placement?: { anchorRasMm: Vec3; rotationRad: number; rank: number; adjusted: boolean } | null;
   projects: CortexLumeProject[];
   recommendedCandidateId: string;
 }

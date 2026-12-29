@@ -59,6 +59,7 @@ it('skips an overlapping candidate and never repositions existing patches', asyn
   vi.mocked(findLayoutOverlaps).mockReturnValueOnce([{ a: first.id, b: 'first', minimumDistanceMm: 0 }]);
   await placeIn3D(current().id);
   expect(state().project.instances[0]).toEqual(first);
+  expect(state().toast).toContain('candidate #2');
   expect(state().project.instances[1]!.anchorRasMm).toEqual([1, 72, 15]);
 });
 
@@ -74,4 +75,31 @@ it('does not add a patch when the project changes or placement is cancelled', as
   expect(cancel).toHaveBeenCalledTimes(2);
   expect(usePlacement.getState().job).toBeNull();
   expect(state().project.instances).toHaveLength(0);
+});
+
+it('reserves hidden patches except superseded calibration originals and reports adjustments', async () => {
+  state().placeLayout(current());
+  const project = state().project;
+  const original = { ...project.instances[0]!, visible: false };
+  const manual = { ...original, id: 'manual' };
+  const measured = { ...original, id: 'measured', derivedFromInstanceId: original.id, digitizerSessionId: 'session' };
+  useProjectStore.setState({ project: { ...project, instances: [original, manual, measured] } });
+  state().setFunctionalTarget(map);
+  generate.mockResolvedValueOnce({ projects: [], placement: {
+    anchorRasMm: [4, 72, 15], rotationRad: 0, rank: 1, adjusted: true,
+  } });
+  await placeIn3D(current());
+  expect(generate.mock.calls[0]![0].occupied.map((item: { instance: typeof manual }) => item.instance))
+    .toEqual([manual, measured]);
+  expect(state().toast).toContain('Non-optimal');
+  expect(state().project.instances.at(-1)?.anchorRasMm).toEqual([4, 72, 15]);
+});
+
+it('leaves the project unchanged if no safe position remains', async () => {
+  state().setFunctionalTarget(map);
+  const before = state().project;
+  generate.mockResolvedValueOnce({ projects: [], placement: null });
+  await placeIn3D(current());
+  expect(state().project).toBe(before);
+  expect(state().toast).toContain('No free placement');
 });

@@ -6,7 +6,7 @@ import type { FunctionalTargetMap, Vec3 } from '@cortexlume/contracts';
 import { distance3 } from './geometry.js';
 import { createGridLayout } from './layout.js';
 import { loadHeadModelFromAssets } from './nodeAssets.js';
-import { planLayouts, summarizeTargetSurfaceComponents } from './planner.js';
+import { planLayouts, selectTargetPose, summarizeTargetSurfaceComponents } from './planner.js';
 
 const TEMPLATE_ROOT = path.resolve(process.cwd(), '../../assets/templates/MNI152NLin6Asym');
 
@@ -29,6 +29,29 @@ describe('locked mesh-aware planner', () => {
     const second = planLayouts(loaded.headModel, request);
 
     expect(first.candidates).toHaveLength(3);
+    const head = loaded.headModel;
+    const blocked = first.candidates.map(candidate => head.fittedOptodePositions(
+      candidate.layouts[0]!, candidate.instances[0]!,
+    ));
+    const fallback = selectTargetPose(head, first.candidates, blocked, request);
+    if (fallback) {
+      expect(fallback.adjusted).toBe(true);
+      const selected = first.candidates[fallback.rank - 1]!;
+      const points = head.fittedOptodePositions(selected.layouts[0]!, { ...selected.instances[0]!, ...fallback });
+      for (const point of points.values()) {
+        expect(head.scalpCortexDistanceMm(point)).toBeLessThanOrEqual(40);
+        for (const group of blocked) for (const other of group.values()) {
+          expect(distance3(point, other)).toBeGreaterThanOrEqual(12);
+        }
+      }
+    }
+    const single = first.candidates[0]!;
+    const center = single.instances[0]!.anchorRasMm;
+    const fixture = { ...single, layouts: [{ ...single.layouts[0]!, pairs: [],
+      optodes: [{ ...single.layouts[0]!.optodes[0]!, uvMm: [0, 0] as [number, number] }] }] };
+    const occupied = [new Map([['same', center]]), new Map([['same', [200, 200, 200] as Vec3]])];
+    expect(selectTargetPose(head, [fixture], occupied, request)?.adjusted).toBe(true);
+    expect(selectTargetPose(head, [fixture], occupied, { ...request, optodeRadiusMm: 15 })).toBeNull();
     expect(first.candidates.map((candidate) => candidate.summary)).toEqual(second.candidates.map((candidate) => candidate.summary));
     expect(first.recommendedCandidateId).toBe(second.recommendedCandidateId);
     expect(first.candidates[0]!.layouts[0]!.optodes).toHaveLength(15);

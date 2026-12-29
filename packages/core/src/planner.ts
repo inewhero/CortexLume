@@ -476,7 +476,7 @@ function placementBeam(
       const clearance = state.instances.length === 0
         ? Number.POSITIVE_INFINITY
         : crossPatchClearance(state.positionGroups, choice.positions);
-      if (clearance < 12) continue;
+      if (clearance < Math.max(12, 2 * request.optodeRadiusMm)) continue;
       const instances = [...state.instances, choice.instance];
       const positionGroups = [...state.positionGroups, choice.positions];
       const paths = [...state.paths, ...choice.paths];
@@ -552,7 +552,7 @@ function evaluateCandidate(head: HeadModel, request: Required<Omit<PlannerReques
     }
   }
   for (let a = 0; a < positions.length; a += 1) for (let b = a + 1; b < positions.length; b += 1) {
-    for (const pointA of positions[a]!.values()) for (const pointB of positions[b]!.values()) if (distance3(pointA, pointB) < 12) rejectionReasons.push('cross_patch_optode_overlap');
+    for (const pointA of positions[a]!.values()) for (const pointB of positions[b]!.values()) if (distance3(pointA, pointB) < Math.max(12, 2 * request.optodeRadiusMm)) rejectionReasons.push('cross_patch_optode_overlap');
   }
   const pathsByPatch = instances.map((instance, index) => candidatePaths(
     head,
@@ -643,6 +643,10 @@ function evaluateCandidate(head: HeadModel, request: Required<Omit<PlannerReques
 }
 
 export function planLayouts(head: HeadModel, input: PlannerRequest): PlannerResult {
+  return rankedLayouts(head, input, true);
+}
+
+function rankedLayouts(head: HeadModel, input: PlannerRequest, requireThree: boolean): PlannerResult {
   const request = {
     ...input,
     patches: input.patches?.length ? input.patches : [{}],
@@ -676,7 +680,7 @@ export function planLayouts(head: HeadModel, input: PlannerRequest): PlannerResu
       },
     });
   }
-  if (candidates.length !== 3) throw new Error('Planning did not produce three complete placement candidates.');
+  if (requireThree && candidates.length !== 3) throw new Error('Planning did not produce three complete placement candidates.');
   candidates.sort((a, b) => {
     if (a.summary.accepted !== b.summary.accepted) return a.summary.accepted ? -1 : 1;
     const am = a.summary.metrics; const bm = b.summary.metrics;
@@ -694,4 +698,55 @@ export function planLayouts(head: HeadModel, input: PlannerRequest): PlannerResu
   candidates.forEach((candidate, index) => { candidate.summary.rank = index + 1; });
   if (!candidates.some((candidate) => candidate.summary.accepted)) throw new Error(`No valid placement candidate: ${candidates.flatMap((candidate) => candidate.summary.rejectionReasons).join(', ')}`);
   return { candidates, recommendedCandidateId: candidates.find((candidate) => candidate.summary.accepted)!.summary.stableId };
+}
+
+export function planTargetPlacement(
+  head: HeadModel, request: PlannerRequest,
+  occupied: readonly { layout: LayoutDefinition; instance: LayoutInstance }[],
+) {
+  if (request.patches?.length !== 1) throw new Error('Interactive placement needs one patch.');
+  const plan = rankedLayouts(head, request, false);
+  const existing = occupied
+    .map(item => head.fittedOptodePositions(item.layout, item.instance));
+  const placement = selectTargetPose(head, plan.candidates, existing, request);
+  return { projects: [], recommendedCandidateId: plan.recommendedCandidateId, placement };
+}
+
+export function selectTargetPose(
+  head: HeadModel, candidates: readonly PlannerCandidate[], existing: Map<string, Vec3>[],
+  request: PlannerRequest,
+) {
+  const ranked = candidates.filter(item => item.summary.accepted).sort((a, b) => a.summary.rank - b.summary.rank);
+  const clearance = Math.max(12, 2 * (request.optodeRadiusMm ?? 3.6));
+  const range: [number, number] = request.longChannelRangeMm ?? [25, 40];
+  // Keep position groups separate. Repeated library patches can share optode IDs.
+  function check(candidate: PlannerCandidate, radius: number, angle: number, degrees: number) {
+    const base = candidate.instances[0]!;
+    const layout = candidate.layouts[0]!;
+    const anchorRasMm = radius === 0 ? base.anchorRasMm : head.projectScalpOffset(
+      base.anchorRasMm, base.rotationRad, [radius * Math.cos(angle), radius * Math.sin(angle)],
+    );
+    const rotationRad = base.rotationRad + degrees * Math.PI / 180;
+    const points = head.fittedOptodePositions(layout, { ...base, anchorRasMm, rotationRad });
+    if (crossPatchClearance(existing, points) < clearance) return null;
+    const adjusted = radius !== 0 || degrees !== 0;
+    if (adjusted && (!positionsDistancesValid(layout, points, range)
+      || positionsCranialMetrics(head, points).fraction !== 1)) return null;
+    return { anchorRasMm, rotationRad, rank: candidate.summary.rank, adjusted };
+  }
+  for (const candidate of ranked) {
+    const pose = check(candidate, 0, 0, 0);
+    if (pose) return pose;
+  }
+  for (const radius of [0, 4, 8, 12, 16]) {
+    for (const candidate of ranked) {
+      for (const degrees of radius ? [0, -5, 5, -10, 10] : [-5, 5, -10, 10]) {
+        for (let step = 0; step < (radius ? 12 : 1); step++) {
+          const pose = check(candidate, radius, step * Math.PI / 6, degrees);
+          if (pose) return pose;
+        }
+      }
+    }
+  }
+  return null;
 }
