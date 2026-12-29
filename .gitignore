@@ -44,6 +44,9 @@ __pycache__/
 /services/science/pytest-cache-files-*/
 /.playwright-cli/
 /output/playwright/
+/output/pdf/
+/.pptx-build-*/
+/pytest-cache-files-*/
 /.tmp/
 
 # Local agent/runtime metadata
