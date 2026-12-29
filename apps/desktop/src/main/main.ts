@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { fieldPdf } from './fieldPdf';
+import { app, BrowserWindow, dialog, ipcMain, shell, nativeImage } from 'electron';
 import squirrelStartupHandled from 'electron-squirrel-startup';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
@@ -631,6 +632,23 @@ function registerIpc(): void {
     shell.showItemInFolder(resolvedPath);
     return true;
   }, { maxPayloadBytes: IPC_SMALL_MAX_PAYLOAD_BYTES });
+
+  trustedHandle('export:placement-sheet', z.tuple([z.string().min(44).max(24 * 1024 * 1024)]), async (_event, [encoded]) => {
+    const pixels = Buffer.from(encoded, 'base64');
+    if (pixels.length < 33 || pixels.toString('hex', 0, 8) !== '89504e470d0a1a0a'
+      || pixels.readUInt32BE(16) !== 2480 || pixels.readUInt32BE(20) !== 3508) throw new Error('Invalid A4 sheet.');
+    const image = nativeImage.createFromBuffer(pixels);
+    const size = image.getSize();
+    if (size.width !== 2480 || size.height !== 3508) throw new Error('Cannot decode placement sheet.');
+    const choice = await dialog.showSaveDialog(mainWindow!, {
+      title: 'Save placement sheet', defaultPath: 'Placement sheet.pdf',
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (choice.canceled || !choice.filePath) return null;
+    if (path.extname(choice.filePath).toLowerCase() !== '.pdf') throw new Error('Choose a PDF file.');
+    await atomicWrite(choice.filePath, fieldPdf(image.toBitmap()));
+    return choice.filePath;
+  }, { maxPayloadBytes: IPC_SCREENSHOT_MAX_PAYLOAD_BYTES });
 
   trustedHandle('screenshot:save', z.tuple([
     z.string().trim().min(1).max(32_768),

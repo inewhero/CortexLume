@@ -1220,6 +1220,7 @@ export interface DesktopApi {
     onProgress(callback: (progress: ProjectOperationProgress) => void): () => void;
   };
   export: {
+    placementSheet(png: string): Promise<string | null>;
     csv(project: CortexLumeProject, options?: ProjectOperationOptions): Promise<{
       directory: string;
       files: string[];

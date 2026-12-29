@@ -34,31 +34,33 @@ describe('Workflow export actions', () => {
     expect(atlasViewerHandler).toContain('setProjectOperation((current) =>');
   });
 
-  it('renders one two-column grid in the required row-major order', () => {
-    const callbacks = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+  it('renders two actions above three equal columns in the required row-major order', () => {
+    const callbacks = [vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn()];
     render(<WorkflowExportActions
       disabled={false}
+      onSheet={callbacks[2]!}
       onCsv={callbacks[0]!}
       onBids={callbacks[1]!}
-      onBrainNet={callbacks[2]!}
-      onAtlasViewer={callbacks[3]!}
+      onBrainNet={callbacks[3]!}
+      onAtlasViewer={callbacks[4]!}
     />);
 
     const group = screen.getByRole('group', { name: 'Export formats' });
     expect(group).toHaveClass('project-actions', 'export-actions');
     const stylesheet = readFileSync(path.join(process.cwd(), 'src', 'renderer', 'styles.css'), 'utf8');
-    expect(stylesheet).toMatch(/\.project-actions\.export-actions\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+    expect(stylesheet).toMatch(/\.project-actions\.export-actions\s*\{[^}]*grid-template-columns:\s*repeat\(6,/s);
     const buttons = within(group).getAllByRole('button');
-    expect(buttons.map((button) => button.textContent)).toEqual(['CSV', 'BIDS', 'BrainNet', 'AtlasViewer']);
+    expect(buttons.map((button) => button.textContent)).toEqual(['CSV', 'BIDS', 'Setup PDF', 'BrainNet', 'AtlasViewer']);
     buttons.forEach((button, index) => {
       fireEvent.click(button);
       expect(callbacks[index]).toHaveBeenCalledOnce();
     });
   });
 
-  it('disables all four actions together and exposes the scientific gate reason', () => {
+  it('disables all five actions together and exposes the scientific gate reason', () => {
     render(<WorkflowExportActions
       disabled
+      onSheet={vi.fn()}
       disabledReason="Verified HeadModel surfaces are required"
       onCsv={vi.fn()}
       onBids={vi.fn()}

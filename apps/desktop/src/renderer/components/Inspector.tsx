@@ -209,6 +209,23 @@ export function Inspector() {
     }
   };
 
+  const [printing, setPrinting] = useState(false);
+  const exportSheet = async () => {
+    const target = useProjectStore.getState().functionalTarget?.target.label;
+    setPrinting(true);
+    setToast('Preparing placement sheet…');
+    try {
+      const { placementSheet } = await import('../lib/placementSheet');
+      const page = await placementSheet(project, selectedInstanceId, target);
+      const saved = await window.cortexlume.export.placementSheet(page);
+      setToast(saved ? 'Placement sheet saved.' : null);
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   const exportCsv = async () => {
     const options: ProjectOperationOptions = { operationId: crypto.randomUUID() };
     setProjectOperation({ operationId: options.operationId!, operation: 'export', phase: 'starting', completed: 0, total: 1 });
@@ -367,7 +384,8 @@ export function Inspector() {
           <button onClick={openFivePointEntry}>5-point</button>
         </div>}
         {fileAction === 'export' && <WorkflowExportActions
-          disabled={!surfaceVerified || projectOperation != null}
+          onSheet={exportSheet}
+          disabled={!surfaceVerified || projectOperation != null || printing}
           disabledReason={!surfaceVerified ? surfaceStatus.issue ?? 'Verified HeadModel surfaces are required' : null}
           onCsv={exportCsv}
           onBids={exportBids}

@@ -66,6 +66,7 @@ const api: CortexLumeDesktopApi = {
     },
   },
   export: {
+    placementSheet: png => ipcRenderer.invoke('export:placement-sheet', png),
     csv: (project: CortexLumeProject, options) => ipcRenderer.invoke('export:csv', project, options),
     brainNet: (project: CortexLumeProject, options) => ipcRenderer.invoke('export:brainnet', project, options),
     bidsGeometry: (project: CortexLumeProject, options) =>

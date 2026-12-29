@@ -431,7 +431,9 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 }
 .project-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
 .project-actions.two { grid-template-columns: repeat(2, 1fr); }
-.project-actions.export-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project-actions.export-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.export-actions button { grid-column: span 2; min-width: 0; padding-inline: 1px; font-size: var(--text-control); }
+.export-actions button:nth-child(-n+2) { grid-column: span 3; }
 .dialog-backdrop { position: fixed; z-index: 2147483600; inset: 0; display: grid; place-items: center end; padding: 28px; pointer-events: none; background: linear-gradient(90deg, transparent 42%, #11181920); }
 .dialog-backdrop.is-centered { place-items: center; background: #11181970; }
 .digitizer-dialog { box-sizing: border-box; width: min(500px, calc(100vw - 40px)); max-height: min(760px, 78vh); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; pointer-events: auto; color: #263033; background: #f2f3f0; border: 1px solid #7e8989; box-shadow: 0 22px 70px #0009; }

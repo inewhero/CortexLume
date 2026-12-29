@@ -1,3 +1,4 @@
+import { registerFieldModel } from '../lib/fieldModel';
 import { Html, Line, OrbitControls, useGLTF } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -657,6 +658,7 @@ function AnatomicalHead({ landmarks, onReady, onBlank }: {
     [scientificBrain.scene],
   );
   const headModel = useMemo(() => new HeadModel({ scalpGeometry, cortexGeometry: scientificBrainGeometry }), [scalpGeometry, scientificBrainGeometry]);
+  useEffect(() => registerFieldModel(headModel, landmarks), [headModel, landmarks]);
   const scalpBvh = headModel.scalpBvh;
   const scientificBrainBvh = headModel.cortexBvh;
   const coverageActive = anatomicalCoverageEnabled && anatomicalCoverageStatus === 'ready' && anatomicalCoverage;
