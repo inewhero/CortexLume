@@ -48,6 +48,12 @@ def test_catalog_overview_exposes_complete_compact_grouped_vocabulary() -> None:
     assert overview["provenance"]["packId"] == pack.manifest["packId"]
 
 
+def test_hidden_categories_are_searchable() -> None:
+    pack = QuickTargetPack(RELEASE)
+    assert "working memory" in {item["label"] for item in pack.search("Memory & Learning", 100)}
+    assert "memory" in {item["label"] for item in pack.search("General Memory")}
+
+
 def test_release_exact_aliases_suppress_fuzzy_tail_results() -> None:
     pack = QuickTargetPack(RELEASE)
     assert [item["id"] for item in pack.search("olfaction")] == ["neurosynth:olfactory"]

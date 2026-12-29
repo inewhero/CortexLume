@@ -121,7 +121,7 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
         {target && !showPicker ? (
           <div className="quick-target-active">
             <div className="target-active-head">
-              <div><strong>{target.label}</strong>{(target.domain || target.subdomain) && <span>{[target.domain, target.subdomain].filter(Boolean).join(' / ')}</span>}<span>{statistic?.toUpperCase() ?? 'ASSOCIATION Z'}</span></div>
+              <div><strong>{target.label}</strong><span>{statistic?.toUpperCase() ?? 'ASSOCIATION Z'}</span></div>
               <div className="target-active-actions">
                 <button type="button" onClick={clearTarget} aria-label={`Clear ${target.label} target`}>CLEAR</button>
               </div>
@@ -164,7 +164,10 @@ export function QuickTarget({ selectedTarget, statistic, onSelect, onClear, comp
                 disabled={mapLoadingId !== null}
                 aria-busy={mapLoadingId === item.id}
                 onClick={() => void selectTarget(item)}
-              ><span><strong>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</strong>{(item.domain || item.subdomain) && <small>{[item.domain, item.subdomain].filter(Boolean).join(' / ')}</small>}</span><code>{mapLoadingId === item.id ? 'LOADING' : item.studyCount == null ? 'SELECT' : `${item.studyCount.toLocaleString()} STUDIES`}</code></button>)}
+              >
+                <strong>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</strong>
+                {mapLoadingId === item.id && <code>LOADING</code>}
+              </button>)}
             </div>}
           </div>
         )}

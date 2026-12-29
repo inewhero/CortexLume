@@ -57,14 +57,14 @@ describe('QuickTarget', () => {
     expect(screen.getByText('Working memory')).toBeVisible();
   });
 
-  it('shows the curated domain and subdomain in search results', async () => {
+  it('shows only the target name in search results', async () => {
     setBridge({
       quickTargetSearch: vi.fn().mockResolvedValue([target]),
       quickTargetMap: vi.fn(),
     });
     render(<QuickTarget selectedTarget={null} onSelect={vi.fn()} onClear={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /quick target/i }));
-    expect(await screen.findByText('Memory & Learning / Working Memory')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Working memory' })).toBeInTheDocument();
   });
 
   it('summarizes the active target without representing the 2D grid as anatomy', () => {
@@ -76,7 +76,7 @@ describe('QuickTarget', () => {
     expect(toggle).not.toHaveTextContent('Working memory');
     fireEvent.click(toggle);
     expect(screen.getByText('HEATMAP ACTIVE IN 3D ALIGN.')).toBeInTheDocument();
-    expect(screen.getByText('Memory & Learning / Working Memory')).toBeInTheDocument();
+    expect(screen.queryByText('Memory & Learning / Working Memory')).not.toBeInTheDocument();
     expect(screen.getByText('Middle frontal gyrus')).toBeInTheDocument();
     expect(document.querySelector('.target-heat-strip')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Neurosynth' })).toHaveAttribute('href', 'https://compose.neurosynth.org/');

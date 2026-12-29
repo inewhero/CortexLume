@@ -238,12 +238,18 @@ class QuickTargetPack:
             )
             return [dict(record) for record in recommended[:limit]]
         ranked: list[tuple[tuple[int, float, int, str], dict[str, Any]]] = []
+        normalized_query = _normalized(query)
         for record in self.catalog:
             label = str(record["label"])
             aliases = [str(value) for value in record.get("aliases", [])]
             if not aliases:
                 aliases.extend(_LEGACY_SEARCH_SYNONYMS.get(label.casefold(), ()))
             match = _match_rank(query, label, aliases)
+            # Respect exact labels and synonyms before broader category matches.
+            categories = [_normalized(record.get(field) or "") for field in ("domain", "subdomain")]
+            if any(normalized_query in category for category in categories):
+                if match is None or match[0] > 2:
+                    match = (2, 1.0 if normalized_query in categories else 0.0)
             if match is None:
                 continue
             tier, score = match
