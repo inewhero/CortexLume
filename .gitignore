@@ -3,6 +3,20 @@ node_modules/
 /.pnpm-store/
 /.venv/
 
+# Local manuscripts and research experiments
+/preprint/
+/MBEC/
+/experiments/
+/docs/directional-kernel-experiment.md
+/scripts/benchmark-kernel-ablation.py
+/scripts/experiment-directional-kernel.py
+/scripts/export-kernel-ablations.ts
+/scripts/report-directional-kernel.py
+/services/science/cortexlume_science/directional_kernel_experiment.py
+/services/science/cortexlume_science/sensitivity_benchmark.py
+/services/science/tests/test_directional_kernel_experiment.py
+/services/science/tests/test_sensitivity_benchmark.py
+
 # CortexLume build and release outputs
 /apps/desktop/.vite/
 /apps/desktop/dist/
