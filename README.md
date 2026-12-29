@@ -1,7 +1,7 @@
-[![Latest release](https://img.shields.io/github/v/release/inewhero/CortexLume?display_name=tag&sort=semver)](https://github.com/inewhero/CortexLume/releases/latest)
-[![PsyArXiv Preprint](https://img.shields.io/badge/PsyArXiv-Preprint-337ab7)](https://osf.io/preprints/psyarxiv/nx5st_v1)
-[![User Wiki](https://img.shields.io/badge/Wiki-User_Guide-2f6f8f?logo=github)](https://github.com/inewhero/CortexLume/wiki)
-[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-5555ff)](https://deepwiki.com/inewhero/CortexLume)
+[![Latest release](https://img.shields.io/github/v/release/inewhero/CortexLume?display_name=tag&sort=semver&labelColor=253438&color=326B73)](https://github.com/inewhero/CortexLume/releases/latest)
+[![PsyArXiv Preprint](https://img.shields.io/badge/PsyArXiv-Preprint-326B73?labelColor=253438)](https://osf.io/preprints/psyarxiv/nx5st_v1)
+[![User Wiki](https://img.shields.io/badge/Wiki-User_Guide-326B73?labelColor=253438&logo=github&logoColor=white)](https://github.com/inewhero/CortexLume/wiki)
+[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-326B73?labelColor=253438)](https://deepwiki.com/inewhero/CortexLume)
 
 CortexLume is an offline fNIRS workstation for designing optode arrays, aligning patches on a template head and checking cortical coverage. Print a one-page setup guide or export geometry for analysis.
 
