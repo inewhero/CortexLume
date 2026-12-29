@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectionResult } from '@cortexlume/contracts';
 import { BUILTIN_PATCH_LAYOUTS, BUILTIN_PATCH_PRESETS } from '@cortexlume/core';
 import { getMissingBidsFields } from '../lib/bidsValidation';
-import { patchLibraryEntryKey, useProjectStore } from './projectStore';
+import { createProjectStore, patchLibraryEntryKey, useProjectStore } from './projectStore';
 
 describe('channel geometry', () => {
   it('keeps both edge lengths of an irregular ring and rejects diagonals through other optodes', () => {
@@ -423,4 +423,23 @@ describe('default optode matrix', () => {
     expect(secondAfter.overrides).toEqual([{ optodeId: secondOptodeId, uvMm: [3, 4] }]);
     expect(secondAfter.fitQc).toEqual(fitQc);
   });
+});
+
+it('continues each placed numbering series independently without changing the source', () => {
+  const store = createProjectStore();
+  const source = store.getState().activeLayoutId;
+  const place = () => {
+    const id = store.getState().placeLayout(source);
+    const { layouts, instances } = store.getState().project;
+    return layouts.find(l => l.id === instances.find(i => i.id === id)!.definitionId)!;
+  };
+  const first = place();
+  const second = place();
+  const labels = [...first.optodes, ...second.optodes].map(o => o.label);
+  expect(new Set(labels).size).toBe(labels.length);
+  expect(Math.min(...second.pairs.map(p => p.channelNumber!))).toBe(first.pairs.length + 1);
+  store.setState({ continueNumbering: false });
+  const third = place();
+  expect(third.optodes.map(o => o.label)).toEqual(first.optodes.map(o => o.label));
+  expect(third.pairs.map(p => p.channelNumber)).toEqual(first.pairs.map(p => p.channelNumber));
 });

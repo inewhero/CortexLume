@@ -53,7 +53,7 @@ export function LayoutEditor() {
     project, activeLayoutId, selectedOptodeId, pastLayouts, futureLayouts, toast,
     selectOptode, addOptode, moveOptode, deleteSelectedOptode,
     generateGrid, reverseOptodeTypes, generatePairs, updatePairChannelNumber,
-    undoLayout, redoLayout, setOptodeRadius, renameActiveLayout,
+    undoLayout, redoLayout, continueNumbering, setOptodeRadius, renameActiveLayout,
   } = useProjectStore();
   const layout = project.layouts.find((item) => item.id === activeLayoutId);
   const optodeRadiusMm = project.projectionSettings.optodeRadiusMm ?? 3.6;
@@ -534,6 +534,11 @@ export function LayoutEditor() {
                   onBlur={() => setDiameterDraft(null)} />
               </label>
             </div>
+            <label className="patch-numbering">
+              Continue optode and channel numbering
+              <input type="checkbox" checked={continueNumbering}
+                onChange={event => useProjectStore.setState({ continueNumbering: event.target.checked })} />
+            </label>
           </div>
         )}
       </section>

@@ -154,11 +154,17 @@ describe('project data exports', () => {
     expect(csv).toContain("'\t@SUM");
   });
 
-  it('keeps multiple placed patches distinct in CSV and BIDS geometry', () => {
+  it.each([true, false])('keeps placed patches distinct in CSV and BIDS with continued numbering %s', (continueNumbering) => {
     useProjectStore.getState().newProject();
     const layoutId = useProjectStore.getState().activeLayoutId;
     useProjectStore.getState().placeLayout(layoutId);
-    useProjectStore.getState().placeLayout(layoutId);
+    const first = useProjectStore.getState().project.layouts.find(l => l.id === useProjectStore.getState().project.instances[0]!.definitionId)!;
+    useProjectStore.setState({ continueNumbering });
+    try {
+      useProjectStore.getState().placeLayout(layoutId);
+    } finally {
+      useProjectStore.setState({ continueNumbering: true });
+    }
     const project = structuredClone(useProjectStore.getState().project);
     project.deviceProfile.wavelengthsNm = [760, 850];
     project.deviceProfile.samplingFrequencyHz = 36;
@@ -176,9 +182,9 @@ describe('project data exports', () => {
 
     const bids = buildBidsGeometryExport(materializeProjectionSnapshot(project));
     expect(bids.files['sub-01/nirs/sub-01_optodes.tsv']).toContain('P01_S1');
-    expect(bids.files['sub-01/nirs/sub-01_optodes.tsv']).toContain('P02_S1');
+    expect(bids.files['sub-01/nirs/sub-01_optodes.tsv']).toContain(`P02_S${continueNumbering ? first.optodes.filter(o => o.type === 'source').length + 1 : 1}\t`);
     expect(bids.files['sub-01/nirs/sub-01_task-layout_channels.tsv']).toContain('P01_CH1_760');
-    expect(bids.files['sub-01/nirs/sub-01_task-layout_channels.tsv']).toContain('P02_CH1_850');
+    expect(bids.files['sub-01/nirs/sub-01_task-layout_channels.tsv']).toContain(`P02_CH${continueNumbering ? first.pairs.length + 1 : 1}_850`);
     const sidecar = JSON.parse(bids.files['sub-01/nirs/sub-01_task-layout_nirs.json']!);
     expect(sidecar.Manufacturer).toBe('Shimadzu');
     expect(sidecar.NIRSChannelCount).toBe(88);

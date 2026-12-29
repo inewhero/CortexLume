@@ -211,6 +211,7 @@ interface ProjectStore {
   selectedInstanceId: string | null;
   selectedHeadOptodeId: string | null;
   selectedHeadPairId: string | null;
+  continueNumbering: boolean;
   instanceEditMode: InstanceEditMode;
   anatomyVisibility: AnatomyVisibility;
   anatomyAppearance: AnatomyAppearance;
@@ -355,6 +356,7 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
     selectedInstanceId: null,
     selectedHeadOptodeId: null,
     selectedHeadPairId: null,
+    continueNumbering: true,
     instanceEditMode: 'group',
     anatomyVisibility: {
       scalp: true,
@@ -957,6 +959,27 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       const instanceLayout = entry?.source === 'builtin-rule'
         ? instantiateBuiltinPatchLayout(entry.presetId, namespace, timestamp, { name: placedName })
         : structuredClone({ ...source, id: id(), name: placedName, updatedAt: timestamp });
+      if (state.continueNumbering && state.project.instances.length) {
+        const placed = new Set(state.project.instances.map(item => item.definitionId));
+        const max = { S: 0, D: 0, CH: 0 };
+        for (const layout of state.project.layouts) {
+          if (!placed.has(layout.id)) continue;
+          for (const { label } of layout.optodes) {
+            const match = /^([SD])(\d+)$/i.exec(label);
+            if (!match) continue;
+            const key = match[1]!.toUpperCase() as 'S' | 'D';
+            max[key] = Math.max(max[key], Number(match[2]));
+          }
+          for (const pair of layout.pairs) max.CH = Math.max(max.CH, pair.channelNumber ?? 0);
+        }
+        for (const node of instanceLayout.optodes) {
+          const key = node.type === 'source' ? 'S' : 'D';
+          if (/^[SD]\d+$/i.test(node.label)) node.label = key + (max[key] + Number(node.label.slice(1)));
+        }
+        for (const pair of instanceLayout.pairs) {
+          if (pair.channelNumber != null) pair.channelNumber += max.CH;
+        }
+      }
       const instance: LayoutInstance = {
         id: instanceId,
         definitionId: instanceLayout.id,

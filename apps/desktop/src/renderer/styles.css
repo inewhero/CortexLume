@@ -260,6 +260,8 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .button-row { display: flex; gap: 5px; margin-top: 7px; }
 .button-row button { flex: 1; }
 .advanced-fields { grid-template-columns: 1.2fr 1fr 1fr; }
+.patch-numbering { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.patch-numbering input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: #283235; }
 .advanced-fields select { padding-inline: 5px; }
 
 .channel-table { max-height: 190px; overflow-y: auto; border-top: 1px solid #c8cdca; }
