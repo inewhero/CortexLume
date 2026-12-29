@@ -44,7 +44,9 @@ export function channelLabelFractions(layout: LayoutDefinition, through = throug
   }
   for (const ids of groups.values()) {
     if (ids.length < 2) continue;
-    ids.forEach((id, i) => fractions.set(id, i < 2 ? 0.3 : 0.7));
+    // Preserve the free half selected for lines crossing a third optode.
+    const diagonals = ids.filter(id => !fractions.has(id));
+    if (diagonals.length > 1) diagonals.forEach((id, i) => fractions.set(id, i < 2 ? 0.3 : 0.7));
   }
   return fractions;
 }

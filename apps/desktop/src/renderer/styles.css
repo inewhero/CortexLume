@@ -253,6 +253,9 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 
 .library-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .library-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 8px; border: 1px solid #c3c9c6; background: #f6f7f4; cursor: grab; }
+.library-card:has(svg) { grid-template-columns: 60px minmax(0, 1fr); align-items: center; }
+.library-card-actions { grid-column: 1 / -1; }
+.library-list input { min-width: 0; }
 .library-card:active { cursor: grabbing; }
 .library-card strong, .library-card span { display: block; }
 .library-card strong { font-size: var(--text-heading); }

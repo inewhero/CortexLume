@@ -177,13 +177,13 @@ describe('default optode matrix', () => {
     expect(useProjectStore.getState().project.layouts).toHaveLength(expectedLayouts);
   });
 
-  it('overlays five built-in presets without persisting them or changing dirty state', () => {
+  it('overlays built-in presets without persisting them or changing dirty state', () => {
     useProjectStore.getState().newProject();
     const state = useProjectStore.getState();
     const projectLayoutIds = new Set(state.project.layouts.map((layout) => layout.id));
 
-    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(5);
-    expect(state.library.slice(0, 5).map((entry) => entry.layout.id))
+    expect(BUILTIN_PATCH_LAYOUTS).toHaveLength(19);
+    expect(state.library.slice(0, BUILTIN_PATCH_LAYOUTS.length).map((entry) => entry.layout.id))
       .toEqual(BUILTIN_PATCH_LAYOUTS.map((layout) => layout.id));
     expect(BUILTIN_PATCH_LAYOUTS.every((layout) => !projectLayoutIds.has(layout.id))).toBe(true);
     expect(projectLayoutIds.has(state.activeLayoutId)).toBe(true);

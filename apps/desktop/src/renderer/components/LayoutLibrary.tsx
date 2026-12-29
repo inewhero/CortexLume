@@ -1,7 +1,29 @@
+import { useState } from 'react';
+import type { LayoutDefinition } from '@cortexlume/contracts';
+import { useEditorGrid } from '../lib/editorGrid';
 import { placeIn3D, usePlacement } from '../store/targetPlacement';
 import { patchLibraryEntryKey, useProjectStore } from '../store/projectStore';
 
+function PatchPreview({ layout }: { layout: LayoutDefinition }) {
+  const points = new Map(layout.optodes.map(node => [node.id, node.uvMm]));
+  const xs = layout.optodes.map(node => node.uvMm[0]);
+  const ys = layout.optodes.map(node => -node.uvMm[1]);
+  if (!xs.length) return null;
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+  const radius = Math.max(1, width, height) * 0.045;
+  const pad = radius * 1.5;
+  return <svg aria-hidden="true" width="60" height="44" viewBox={[left - pad, top - pad, width + pad * 2, height + pad * 2].join(' ')}>
+    {layout.pairs.map(pair => {
+      const a = points.get(pair.sourceId), b = points.get(pair.detectorId);
+      return a && b && <line key={pair.id} x1={a[0]} y1={-a[1]} x2={b[0]} y2={-b[1]} stroke="#96a3a5" strokeWidth={radius * 0.38} />;
+    })}
+    {layout.optodes.map(node => <circle key={node.id} cx={node.uvMm[0]} cy={-node.uvMm[1]} r={radius} fill={node.type === 'source' ? '#e34b40' : '#147ba7'} />)}
+  </svg>;
+}
+
 export function LayoutLibrary() {
+  const [query, setQuery] = useState('');
   const placing = usePlacement(state => !!state.job);
   const { library, removeLibraryEntry, copyLayoutToEditor } = useProjectStore();
   const renderEntry = (entry: (typeof library)[number]) => {
@@ -18,6 +40,7 @@ export function LayoutLibrary() {
           event.dataTransfer.effectAllowed = 'copy';
         }}
       >
+        <PatchPreview layout={layout} />
         <div className="library-card-info">
           <div className="library-card-heading">
             <strong title={layout.name}>{layout.name}</strong>
@@ -28,7 +51,21 @@ export function LayoutLibrary() {
           <span>{layout.optodes.length} optodes · {layout.pairs.length} channels</span>
         </div>
         <div className="library-card-actions">
-          <button onClick={() => copyLayoutToEditor(entryKey)}>EDIT</button>
+          <button onClick={() => {
+            if (!copyLayoutToEditor(entryKey)) return;
+            document.querySelector('.layout-editor-content .module-summary')?.scrollIntoView?.({ block: 'start' });
+            if (!builtIn) return;
+            const distances = layout.pairs.map(pair => pair.nominalDistanceMm);
+            const classic = layout.gridSpacingMm === 30;
+            const triangular = entry.presetId === 'ninja-hd-18mm' || entry.presetId === 'lumo-single';
+            useEditorGrid.setState({
+              mode: triangular ? 'Triangular' : classic || entry.presetId === 'hd-diamond-12mm' ? 'Square' : 'Free',
+              spacing: classic ? (entry.presetId.startsWith('shimadzu') ? 15 : 10) : layout.gridSpacingMm,
+              solver: 'range',
+              minDistance: classic ? 25 : Math.floor(Math.min(...distances) + 1e-8),
+              maxDistance: classic ? 40 : Math.ceil(Math.max(...distances) - 1e-8),
+            });
+          }}>EDIT</button>
           <button disabled={placing || !layout.pairs.length} onClick={() => void placeIn3D(entryKey)}>LOAD TO 3D</button>
           <button
             className="library-remove-button"
@@ -44,7 +81,8 @@ export function LayoutLibrary() {
     <details className="control-block library-panel">
       <summary className="control-block-title"><span>PATCH LIBRARY</span><code>{library.length}</code></summary>
       <div className="library-list">
-        {library.map(renderEntry)}
+        <input type="search" aria-label="Search patches" placeholder="Search patches" value={query} onChange={event => setQuery(event.target.value)} />
+        {library.filter(entry => entry.layout.name.toLowerCase().includes(query.trim().toLowerCase())).map(renderEntry)}
       </div>
     </details>
   );

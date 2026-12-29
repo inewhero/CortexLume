@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
-import { create } from 'zustand';
 import type { Vec2 } from '@cortexlume/contracts';
 import {
+  useEditorGrid,
   COARSE_GRID_MM,
   FINE_GRID_MM,
   GRID_MODES,
@@ -15,12 +15,7 @@ import { channelLabelFractions, throughOptodes } from '../lib/channelDrawing';
 import { placeIn3D, usePlacement } from '../store/targetPlacement';
 import { useProjectStore } from '../store/projectStore';
 
-// Session preferences survive switching away from the manual editor.
-export const useEditorGrid = create<{
-  advanced: boolean; mode: GridMode; spacing: number; solver: 'adjacent' | 'range' | null;
-}>(() => ({
-  advanced: false, mode: 'Square', spacing: FINE_GRID_MM, solver: null,
-}));
+export { useEditorGrid } from '../lib/editorGrid';
 
 const MAX_ZOOM = 6;
 
@@ -28,8 +23,9 @@ export function LayoutEditor() {
   const placing = usePlacement(state => !!state.job);
   const shellRef = useRef<HTMLDivElement>(null);
   const [stageSize, setStageSize] = useState({ width: 396, height: 370 });
-  const [minDistance, setMinDistance] = useState(25);
-  const [maxDistance, setMaxDistance] = useState(40);
+  const { minDistance, maxDistance } = useEditorGrid();
+  const setMinDistance = (minDistance: number) => useEditorGrid.setState({ minDistance });
+  const setMaxDistance = (maxDistance: number) => useEditorGrid.setState({ maxDistance });
   const [gridColumns, setGridColumns] = useState(5);
   const [gridRows, setGridRows] = useState(3);
   const [gridPitch, setGridPitch] = useState(30);
@@ -91,7 +87,8 @@ export function LayoutEditor() {
   }, []);
 
   useEffect(() => {
-    setFocusUv([0, 0]);
+    setSpacingDraft(String(spacing));
+    setFocusUv([0, layout?.templateAnchor === 'Fpz' ? 30 : 0]);
     setZoom(1);
     setPan([0, 0]);
     setMenu(null);
@@ -169,9 +166,13 @@ export function LayoutEditor() {
       state.setToast(null);
     }
   };
-  const maxU = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[0] - focusUv[0]) + layout.gridSpacingMm));
-  const maxV = Math.max(45, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[1] - focusUv[1]) + layout.gridSpacingMm));
-  const fitScale = Math.min(4, (width / 2 - 24) / maxU, (height / 2 - 24) / maxV);
+  // Compact tiles need enough space between nodes to show short-channel numbers.
+  const dense = layout.gridSpacingMm <= 20 && layout.optodes.length > 1;
+  const minimumExtent = dense ? 12 : 45;
+  const margin = dense ? layout.gridSpacingMm / 2 : layout.gridSpacingMm;
+  const maxU = Math.max(minimumExtent, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[0] - focusUv[0]) + margin));
+  const maxV = Math.max(minimumExtent, ...layout.optodes.map((optode) => Math.abs(optode.uvMm[1] - focusUv[1]) + margin));
+  const fitScale = Math.min(dense ? 12 : 4, (width / 2 - 24) / maxU, (height / 2 - 24) / maxV);
   const scale = fitScale * zoom;
   const fineGridPx = spacing * scale;
   const pan: Vec2 = [offset[0] - focusUv[0] * scale, offset[1] + focusUv[1] * scale];

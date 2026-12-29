@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getBuiltinPatchPreset } from '@cortexlume/core';
 import { useProjectStore } from '../store/projectStore';
 import { channelLabelFractions, throughOptodes } from '../lib/channelDrawing';
 import { LayoutEditor, useEditorGrid } from './LayoutEditor';
@@ -313,9 +314,18 @@ describe('LayoutEditor', () => {
     expect(screen.getByTitle('Fit view')).toHaveTextContent('100%');
   });
 
-  it('shrinks nearby markers and keeps the selected label visible', () => {
+  it('keeps all LUMO labels on distinct half segments', () => {
+    const { layout } = getBuiltinPatchPreset('lumo-single');
+    const through = throughOptodes(layout);
+    expect(through).toHaveLength(3);
+    const fractions = channelLabelFractions(layout);
+    for (const pair of through) expect(fractions.get(pair.id)).toBe(0.75);
+    expect(layout.pairs.filter(pair => pair.shortChannel)).toHaveLength(9);
+  });
+
+  it.each([1, 2])('fits nearby markers and keeps the selected label visible at %i mm', pitch => {
     const state = useProjectStore.getState();
-    state.generateGrid(2, 1, 2);
+    state.generateGrid(2, 1, pitch);
     const project = useProjectStore.getState();
     const layout = project.project.layouts.find((item) => item.id === project.activeLayoutId)!;
     const [first, second] = layout.optodes;
@@ -330,7 +340,8 @@ describe('LayoutEditor', () => {
     }
     const labels = canvas.text.mock.calls.map(([props]) => props.text);
     expect(labels).toContain(first!.label);
-    expect(labels).not.toContain(second!.label);
+    if (pitch === 1) expect(labels).not.toContain(second!.label);
+    else expect(labels).toContain(second!.label);
     canvas.text.mockClear();
     act(() => state.moveOptode(second!.id, [30, 0]));
     expect(canvas.circle.mock.lastCall![0].radius).toBe(12.5);

@@ -1,9 +1,17 @@
+import { create } from 'zustand';
 import type { Vec2 } from '@cortexlume/contracts';
 
 export const FINE_GRID_MM = 10;
 export const COARSE_GRID_MM = 30;
 export const GRID_MODES = ['Square', 'Triangular', 'Pentagonal', 'Hexagonal', 'Free'] as const;
 export type GridMode = typeof GRID_MODES[number];
+
+// Session preferences survive switching away from the manual editor.
+export const useEditorGrid = create<{
+  minDistance: number; maxDistance: number; advanced: boolean; mode: GridMode; spacing: number; solver: 'adjacent' | 'range' | null;
+}>(() => ({
+  minDistance: 25, maxDistance: 40, advanced: false, mode: 'Square', spacing: FINE_GRID_MM, solver: null,
+}));
 
 type Edge = [Vec2, Vec2];
 type Tile = { width: number; height: number; edges: Edge[] };
