@@ -5,7 +5,7 @@
 
 CortexLume is an offline fNIRS workstation for designing optode arrays, aligning patches on a template head and checking cortical coverage. Print a one-page setup guide or export geometry for analysis.
 
-<video controls src="./wiki/media/CortexLume.mp4" width="100%"></video>
+https://github.com/user-attachments/assets/55791106-5a0e-4d60-a5a3-d308cb1656cd
 
 ## Get started
 
