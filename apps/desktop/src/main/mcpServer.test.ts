@@ -720,6 +720,15 @@ describe('CortexLume MCP runtime', () => {
     });
     const catalog = structured(await client.callTool({ name: 'list_targets', arguments: {} }));
     expect(catalog.count).toBe(1);
+    expect(capabilities.workspaceScreenshot).toMatchObject({
+      viewport: { width: { default: 1500 }, height: { default: 940 } },
+    });
+    const compact = structured(await client.callTool({
+      name: 'list_patch_library', arguments: { presetId: 'grid-3x5-30mm', summaryOnly: true },
+    }));
+    const summaries = (compact.ruleCatalog as { presets: unknown[] }).presets;
+    expect(summaries).toMatchObject([{ id: 'grid-3x5-30mm', sources: 8, detectors: 7, channels: 22 }]);
+    expect(summaries[0]).not.toHaveProperty('layout');
     const patchLibrary = structured(await client.callTool({ name: 'list_patch_library', arguments: {} }));
     expect((patchLibrary.ruleCatalog as { version: number }).version).toBe(2);
     expect(((patchLibrary.ruleCatalog as { presets: unknown[] }).presets as Array<{ id: string; rows: number | null; columns: number | null; layout: { optodes: unknown[]; pairs: unknown[] } }>))

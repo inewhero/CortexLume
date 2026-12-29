@@ -313,6 +313,14 @@ function resolveScreenshotCamera(input: {
   };
 }
 
+const workspaceViewport = {
+  width: { min: 1120, max: 2048, default: 1500 },
+  height: { min: 720, max: 2048, default: 940 },
+} as const;
+function viewportDimension(limit: typeof workspaceViewport[keyof typeof workspaceViewport]) {
+  return z.number().int().min(limit.min).max(limit.max).default(limit.default);
+}
+
 function validatePngDimensions(bytes: Uint8Array, expectedWidth: number, expectedHeight: number, workspace = false): void {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   if (bytes.byteLength < 24 || signature.some((value, index) => bytes[index] !== value)) {
@@ -407,7 +415,7 @@ export class CortexLumeMcpRuntime {
         defaults: { longChannelRangeMm: [25, 40], surfaceDistanceToleranceMm: 1.5, maximumScalpCortexGapMm: 40, kernelSigmaMm: 12, supportRadiusMm: DEFAULT_ADAPTIVE_KERNEL_SUPPORT_RADIUS_MM, transmissionDepthMm: 25, candidateCount: 3, overlapThresholdMm: 12 },
         quickTargetDiscovery: { firstTool: 'list_targets', thenTool: 'search_targets', catalogIsOffline: true },
         authorizedRoots: this.roots,
-        workspaceScreenshot: { tool: 'capture_workspace_screenshot', source: 'saved-project', inline: true },
+        workspaceScreenshot: { tool: 'capture_workspace_screenshot', source: 'saved-project', inline: true, viewport: workspaceViewport },
         screenshots: {
           tool: 'capture_project_screenshot',
           transparent: true,
@@ -457,13 +465,21 @@ export class CortexLumeMcpRuntime {
 
     server.registerTool('list_patch_library', {
       title: 'List built-in patch library',
-      description: 'Return the versioned multi-distance patch presets accepted by plan_project.',
-      inputSchema: {},
-    }, async () => toolResult({
+      description: 'List 2D presets for plan_project. Use summaryOnly for discovery or presetId for one geometry.',
+      inputSchema: {
+        summaryOnly: z.boolean().default(false),
+        presetId: z.enum(BUILTIN_PATCH_PRESET_IDS).optional(),
+      },
+    }, async ({ summaryOnly, presetId }) => toolResult({
       ruleCatalog: {
         version: BUILTIN_PATCH_CATALOG_VERSION,
         semantics: 'multi-distance local planar measurement patches accepted by plan_project',
-        presets: BUILTIN_PATCH_PRESETS,
+        presets: BUILTIN_PATCH_PRESETS.filter(p => !presetId || p.id === presetId).map(p => {
+          if (!summaryOnly) return p;
+          const { layout, ...summary } = p;
+          const sources = layout.optodes.filter(o => o.type === 'source').length;
+          return { ...summary, sources, detectors: layout.optodes.length - sources, channels: layout.pairs.length };
+        }),
       },
     }));
 
@@ -694,8 +710,8 @@ export class CortexLumeMcpRuntime {
       description: 'Return an inline PNG of Optode Design, 3D Align and Info Panel together. Renders an authorized saved project in isolation at the default view. Offscreen scroll content and unsaved changes in live windows are excluded.',
       inputSchema: {
         projectPath: z.string().min(1),
-        width: z.number().int().min(1120).max(2048).default(1500),
-        height: z.number().int().min(720).max(2048).default(940),
+        width: viewportDimension(workspaceViewport.width),
+        height: viewportDimension(workspaceViewport.height),
       },
     }, async ({ projectPath, width, height }) => {
       const resolved = await this.authorizedPath(projectPath, true);

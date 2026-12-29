@@ -34,17 +34,23 @@ Use the tools in this order:
 1. `get_capabilities` — confirm that the bundled template, mesh, atlas, and planning assets are ready.
 2. `list_targets` — read the complete compact Quick Target catalog before searching.
 3. `search_targets` or `list_atlas_regions` — resolve the user's intended target when needed.
-4. `plan_project` — request three deterministic candidates for an explicit target and patch specification.
+4. Use `list_patch_library` for named presets, then `plan_project` — request three deterministic candidates for an explicit target and patch specification.
 5. Present the candidate scores and recommendation to the user.
 6. `save_project` — write the selected candidate to a new `.cortexlume` file; success consumes the plan unless `consumePlan: false` is explicitly requested.
 7. `release_plan` — release a cached plan early when it is no longer needed.
-8. `capture_project_screenshot` — optionally render a deterministic transparent scientific PNG for an Agent visual check.
+8. Use `capture_workspace_screenshot` for an inline desktop preview or `capture_project_screenshot` for a transparent PNG file.
 9. `export_brainnet` or `export_atlasviewer` — optionally create a unique downstream bundle from an authorized saved project.
 10. `open_project` — open that file in a separate CortexLume window for human inspection.
 
 `inspect_project` can audit an existing project before deriving a new plan. CortexLume never overwrites an existing project path.
 
+## Choose a patch
+
+Call `list_patch_library` with `{"summaryOnly":true}` to compare IDs, names, pitch and source, detector and channel counts. Request one full planar layout with `{"presetId":"grid-3x5-30mm"}`. Pass the returned ID in `plan_project.patches` as `[{"presetId":"grid-3x5-30mm"}]`. Calling with `{}` returns the full catalog. Presets describe geometry only.
+
 ## Generate a visual-check screenshot
+
+For all three panels, call `capture_workspace_screenshot` with the authorized saved `projectPath`. The result includes an inline PNG at 1500 × 940 by default. Read `get_capabilities.workspaceScreenshot.viewport` for width and height limits. The isolated view excludes unsaved changes and offscreen content. Use the desktop Export menu for a printable Setup PDF.
 
 `capture_project_screenshot` requires an authorized saved project. By default it writes a unique transparent PNG under `CortexLume_Screenshots/` beside that project; any custom output path must also be inside an authorized MCP root. Background, ground grid, and application UI are always excluded. The result includes the saved path, physical dimensions, effective scientific layers, project hash, and resolved camera.
 
