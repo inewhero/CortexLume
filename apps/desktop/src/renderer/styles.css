@@ -144,6 +144,11 @@ input:focus, select:focus { border-color: #2b3437; outline: 1px solid #2b3437; o
 
 .module-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 8px 0; }
 .module-summary span { white-space: nowrap; color: #586366; font: var(--text-control)/1.4 var(--font-mono); }
+@media (max-width: 1400px) {
+  .module-summary { grid-template-columns: 1fr; gap: 5px; }
+  .module-summary .layout-name-editor { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .module-summary .history-controls .zoom-controls { margin-right: auto; }
+}
 .history-controls { display: flex; gap: 3px; }
 .history-controls button { width: 30px; padding: 0; font-size: 15px; }
 .zoom-controls { display: flex; gap: 2px; margin-right: 3px; }
@@ -273,6 +278,7 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .library-preview { display: grid; place-items: center; height: 36px; }
 .library-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); }
 .library-card-actions { display: grid; grid-template-columns: 42px 36px 28px; gap: 3px; }
+.library-card-actions:not(:has(.library-remove-button)) { grid-template-columns: 42px 36px; }
 .library-card-actions button { min-height: 28px; padding: 0; font-size: var(--text-control); }
 .library-card-actions .library-remove-button { font-size: 15px; line-height: 1; }
 

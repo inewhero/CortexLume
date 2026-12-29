@@ -26,7 +26,7 @@ describe('field measurements', () => {
   it('samples quarter circles along the scalp and keeps hidden patch numbering stable', () => {
     const result = buildFieldMeasurements(fixture(), targets);
     for (const check of result.checks) expect(check.distanceMm).toBeCloseTo(50 * Math.PI, 1);
-    expect(result.patches.map(p => p.name)).toEqual(['P1 default', 'P3 default']);
+    expect(result.patches.map(p => p.name)).toEqual(['P1 3x5 grid 30 mm', 'P3 3x5 grid 30 mm']);
     expect(result.patches[0]!.optodes).toHaveLength(2);
     expect(result.digitizer).toBeNull();
   });

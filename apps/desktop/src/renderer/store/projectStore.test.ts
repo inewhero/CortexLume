@@ -150,11 +150,18 @@ describe('default optode matrix', () => {
     expect(updated.find((instance) => instance.id === second.id)?.pairDepthOverridesMm).toEqual({});
   });
 
-  it('renames the default layout and keeps its reusable library entry in sync', () => {
+  it('stores a renamed starter without duplicating the built-in grid', () => {
     useProjectStore.getState().newProject();
     const original = useProjectStore.getState().project.layouts[0]!;
 
-    useProjectStore.getState().renameActiveLayout('Frontal language array');
+    expect(original.name).toBe('3x5 grid 30 mm');
+    const initial = useProjectStore.getState();
+    expect(initial.library).toHaveLength(BUILTIN_PATCH_LAYOUTS.length);
+    initial.removeLibraryEntry(patchLibraryEntryKey(initial.library[0]!));
+    initial.saveLayoutToLibrary();
+    expect(useProjectStore.getState().library).toHaveLength(BUILTIN_PATCH_LAYOUTS.length);
+    initial.renameActiveLayout('Frontal language array');
+    initial.saveLayoutToLibrary();
 
     const state = useProjectStore.getState();
     expect(state.project.layouts.find((layout) => layout.id === original.id)?.name)
@@ -273,7 +280,7 @@ describe('default optode matrix', () => {
     const instance = useProjectStore.getState().project.instances[0]!;
     const layout = useProjectStore.getState().project.layouts
       .find((candidate) => candidate.id === instance.definitionId);
-    expect(layout?.name).toBe('default P01');
+    expect(layout?.name).toBe('3x5 grid 30 mm P01');
     expect(layout?.name).not.toContain('·');
   });
 

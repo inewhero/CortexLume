@@ -61,12 +61,14 @@ export function LayoutLibrary() {
             });
           }}>Edit</button>
           <button title="Load to 3D" aria-label="Load to 3D" disabled={placing || !layout.pairs.length} onClick={() => void placeIn3D(entryKey)}>3D</button>
-          <button
+          {!builtIn && <button
             className="library-remove-button"
             aria-label={`Remove ${layout.name} from library`}
             title="Remove from library"
-            onClick={() => removeLibraryEntry(entryKey)}
-          >×</button>
+            onClick={() => {
+              if (window.confirm(`Remove “${layout.name}” from the patch library?`)) removeLibraryEntry(entryKey);
+            }}
+          >×</button>}
         </div>
       </div>
     );

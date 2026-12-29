@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_PATCH_LAYOUTS } from '@cortexlume/core';
 import { useProjectStore } from '../store/projectStore';
 import { useEditorGrid } from '../lib/editorGrid';
@@ -43,9 +43,9 @@ describe('LayoutLibrary built-in overlay', () => {
     expect(screen.getByText('Built-in')).toBeInTheDocument();
     expect(screen.queryByText(/^10-(5|10|20)\b/)).not.toBeInTheDocument();
     expect(screen.getByTitle('3x5 grid 30 mm')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
-    expect(screen.getAllByRole('button', { name: 'Load to 3D' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
-    expect(screen.getAllByRole('button', { name: /Remove .* from library/ })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length + 1);
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length);
+    expect(screen.getAllByRole('button', { name: 'Load to 3D' })).toHaveLength(BUILTIN_PATCH_LAYOUTS.length);
+    expect(screen.queryByRole('button', { name: /Remove .* from library/ })).not.toBeInTheDocument();
 
     const beforeLayouts = useProjectStore.getState().project.layouts.length;
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
@@ -55,8 +55,16 @@ describe('LayoutLibrary built-in overlay', () => {
     expect(state.project.layouts.some((layout) => layout.id === state.activeLayoutId)).toBe(true);
     expect(BUILTIN_PATCH_LAYOUTS.some((layout) => layout.id === state.activeLayoutId)).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove 2x2 grid 30 mm from library' }));
-    expect(screen.queryByText('2x2 grid 30 mm')).not.toBeInTheDocument();
+    const name = BUILTIN_PATCH_LAYOUTS[0]!.name;
+    const remove = screen.getByRole('button', { name: 'Remove ' + name + ' from library' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.click(remove);
+    expect(remove).toBeInTheDocument();
+    fireEvent.click(remove);
+    expect(remove).not.toBeInTheDocument();
+    expect(screen.getByTitle(name)).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
     expect(useProjectStore.getState().project.layouts).toHaveLength(beforeLayouts + 1);
   });
 });

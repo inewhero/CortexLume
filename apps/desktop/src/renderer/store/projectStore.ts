@@ -58,7 +58,7 @@ const projectEntry = (layout: LayoutDefinition): PatchLibraryEntry => ({
 function withBuiltinPatchOverlay(projectLibrary: LayoutDefinition[]): PatchLibraryEntry[] {
   // Built-ins and project layouts intentionally occupy separate identities. A
   // legacy project is allowed to contain the same layout UUID as a built-in.
-  return [...builtinRuleEntries, ...projectLibrary.map(projectEntry)];
+  return [...builtinRuleEntries, ...projectLibrary.filter(layout => !isStarter(layout)).map(projectEntry)];
 }
 
 export function patchLibraryEntryKey(entry: PatchLibraryEntry): string {
@@ -107,57 +107,21 @@ function adjacent(a: Vec2, b: Vec2, optodes: LayoutDefinition['optodes']) {
 }
 
 function createStarterLayout(): LayoutDefinition {
-  const timestamp = now();
-  const optodes: LayoutDefinition['optodes'] = [];
-  const cells = new Map<string, LayoutDefinition['optodes'][number]>();
-  let sourceCount = 0;
-  let detectorCount = 0;
-  // Optode identifiers scan down each column before advancing left-to-right.
-  for (let column = 0; column < 5; column += 1) {
-    for (let row = 0; row < 3; row += 1) {
-      const type: OptodeType = (row + column) % 2 === 0 ? 'source' : 'detector';
-      const count = type === 'source' ? ++sourceCount : ++detectorCount;
-      const optode = {
-        id: id(),
-        label: `${type === 'source' ? 'S' : 'D'}${count}`,
-        type,
-        uvMm: [(column - 2) * 30, (1 - row) * 30],
-      } satisfies LayoutDefinition['optodes'][number];
-      optodes.push(optode);
-      cells.set(`${column}:${row}`, optode);
-    }
-  }
-  const pairs: LayoutDefinition['pairs'] = [];
-  const addPair = (a: LayoutDefinition['optodes'][number], b: LayoutDefinition['optodes'][number]) => {
-    const source = a.type === 'source' ? a : b;
-    const detector = a.type === 'detector' ? a : b;
-    pairs.push({
-      id: id(), sourceId: source.id, detectorId: detector.id,
-      channelNumber: pairs.length + 1, nominalDistanceMm: distance(a.uvMm, b.uvMm), shortChannel: false,
-    });
+  return instantiateBuiltinPatchLayout('grid-3x5-30mm', 'starter:' + id(), now());
+}
+
+// Old projects may call this layout "default". Compare the graph independently
+// of UUIDs so that a user-edited layout with the same name stays available.
+function isStarter(layout: LayoutDefinition) {
+  const preset = BUILTIN_PATCH_PRESETS.find(item => item.id === 'grid-3x5-30mm')!.layout;
+  if (layout.name !== 'default' && layout.name !== preset.name) return false;
+  const signature = (value: LayoutDefinition) => {
+    const indices = new Map(value.optodes.map((o,i) => [o.id,i]));
+    return JSON.stringify([value.gridSpacingMm,
+      value.optodes.map(o => [o.type, o.label, o.uvMm]),
+      value.pairs.map(p => [indices.get(p.sourceId), indices.get(p.detectorId), p.channelNumber, p.shortChannel, p.nominalDistanceMm])]);
   };
-  // Channels scan left-to-right, then top-to-bottom: horizontal row,
-  // vertical row boundary, then the next horizontal row.
-  for (let row = 0; row < 3; row += 1) {
-    for (let column = 0; column < 4; column += 1) {
-      addPair(cells.get(`${column}:${row}`)!, cells.get(`${column + 1}:${row}`)!);
-    }
-    if (row < 2) {
-      for (let column = 0; column < 5; column += 1) {
-        addPair(cells.get(`${column}:${row}`)!, cells.get(`${column}:${row + 1}`)!);
-      }
-    }
-  }
-  return {
-    id: id(),
-    version: 1,
-    name: 'default',
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    gridSpacingMm: 30,
-    optodes,
-    pairs,
-  };
+  return signature(layout) === signature(preset);
 }
 
 function createProject(): CortexLumeProject {
@@ -926,6 +890,10 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
       const state = get();
       const layout = state.project.layouts.find((item) => item.id === state.activeLayoutId);
       if (!layout) return;
+      if (isStarter(layout)) {
+        set({ toast: 'The 3×5 grid is already in Built-in.' });
+        return;
+      }
       const snapshot = structuredClone({ ...layout, updatedAt: now() });
       set((value) => ({
         library: [
@@ -937,7 +905,7 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
     },
     removeLibraryEntry: (entryKey) => set((state) => {
       const entry = resolveLibraryEntry(state.library, entryKey);
-      if (!entry) return state;
+      if (!entry || entry.source !== 'project') return state;
       const resolvedKey = patchLibraryEntryKey(entry);
       return {
         library: state.library.filter((candidate) => patchLibraryEntryKey(candidate) !== resolvedKey),
@@ -965,7 +933,7 @@ export const createProjectStore = () => create<ProjectStore>((set, get) => {
           layouts: [...value.project.layouts, copy],
         },
         activeLayoutId: copy.id,
-        library: [...value.library, projectEntry(structuredClone(copy))],
+        library: isStarter(copy) ? value.library : [...value.library, projectEntry(structuredClone(copy))],
         selectedOptodeId: null,
         editorTool: 'select',
         pastLayouts: [],
