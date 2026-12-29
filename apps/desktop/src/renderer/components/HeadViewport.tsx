@@ -1,5 +1,5 @@
 import { Html, Line, OrbitControls, useGLTF } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
@@ -40,6 +40,7 @@ import {
 } from '../lib/anatomicalCoverage';
 import {
   applyScreenshotCamera,
+  calculateScreenshotSize,
   captureScientificScene,
   scientificScreenshotBlockReason,
   screenshotPngToBase64,
@@ -94,7 +95,7 @@ export function MessageToast({ message }: { message: string }) {
       aria-label={`Copy message: ${message}`}
     >
       <span>{message}</span>
-      <b aria-hidden="true">{copyState === 'copied' ? 'COPIED' : copyState === 'failed' ? 'FAILED' : 'COPY'}</b>
+      <b aria-hidden="true">{copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Failed' : 'Copy'}</b>
     </button>
   );
 }
@@ -114,16 +115,16 @@ function tooltipPosition(object: THREE.Object3D, camera: THREE.Camera, size: { w
 
 function AtlasTopRegion({ point }: { point: Vec3 }) {
   const threshold = useProjectStore((state) => state.project.projectionSettings.atlasProbabilityThreshold);
-  const [label, setLabel] = useState('NO ATLAS LABEL');
+  const [label, setLabel] = useState('No atlas label');
   useEffect(() => {
     let current = true;
     const lookup = window.cortexlume?.science.atlasLookup(point, threshold);
-    setLabel('LOCATING REGION…');
+    setLabel('Locating region…');
     void lookup?.then((regions) => {
       if (!current) return;
       const top = regions[0];
-      setLabel(top ? `${top.labelEn} ${Math.round(top.probability * 100)}%` : 'NO ATLAS LABEL');
-    }).catch(() => { if (current) setLabel('ATLAS UNAVAILABLE'); });
+      setLabel(top ? `${top.labelEn} ${Math.round(top.probability * 100)}%` : 'No atlas label');
+    }).catch(() => { if (current) setLabel('Atlas unavailable'); });
     return () => { current = false; };
   }, [point?.[0], point?.[1], point?.[2], threshold]);
   return <span>{label}</span>;
@@ -836,10 +837,10 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
           >
             <div className="head-tooltip foreground-tooltip">
               <strong>CH{pair.channelNumber ?? '—'}</strong>
-              <span>SCALP MNI: {formatRas(channelScalp)}</span>
-              <span>CORTEX MNI: {formatRas(sensitivity.corticalContact)}</span>
-              <span>TARGET MNI: {formatRas(sensitivity.target)}</span>
-              <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm, EFFECTIVE DEPTH: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
+              <span>Scalp MNI: {formatRas(channelScalp)}</span>
+              <span>Cortex MNI: {formatRas(sensitivity.corticalContact)}</span>
+              <span>Target MNI: {formatRas(sensitivity.target)}</span>
+              <span>S–D: {sensitivity.kernel.sourceDetectorDistanceMm.toFixed(1)} mm, effective depth: {sensitivity.kernel.effectiveDepthMm.toFixed(1)} mm</span>
               <AtlasTopRegion point={sensitivity.corticalContact} />
             </div>
           </Html>}
@@ -862,8 +863,8 @@ function OptodePatch({ layout, instance, patchIndex, surfaceRevision }: {
               <Html calculatePosition={tooltipPosition} position={[0, 0, 0]} zIndexRange={[2147483000, 2147482000]} style={{ pointerEvents: 'none' }}>
                 <div className="head-tooltip foreground-tooltip">
                   <strong>P{String(patchIndex + 1).padStart(2, '0')}, {optode.label}</strong>
-                  <span>SCALP MNI: {formatRas(projectScalpSphereCenter(scalp, optodeRadiusMm))}</span>
-                  <span>CORTEX MNI: {formatRas(cortical)}</span>
+                  <span>Scalp MNI: {formatRas(projectScalpSphereCenter(scalp, optodeRadiusMm))}</span>
+                  <span>Cortex MNI: {formatRas(cortical)}</span>
                   <AtlasTopRegion point={cortical} />
                 </div>
               </Html>
@@ -974,6 +975,25 @@ export function ProjectedPatches({ project, surfaceRevision, surfaceStatus }: {
   });
 }
 
+function SceneOrbit({ instances, selectedId }: { instances: LayoutInstance[]; selectedId: string | null }) {
+  const camera = useThree(state => state.camera);
+  const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null);
+  const wasEmpty = useRef(true);
+  useEffect(() => {
+    const firstLoad = wasEmpty.current && instances.length > 0;
+    wasEmpty.current = instances.length === 0;
+    if (!firstLoad || !controls.current || window.cortexlumeMcpScreenshot) return;
+    const patch = instances.find(p => p.id === selectedId && p.visible !== false)
+      ?? instances.find(p => p.visible !== false);
+    if (!patch) return;
+    const center = controls.current.target;
+    const direction = new THREE.Vector3(...threeFromRas(patch.anchorRasMm)).sub(center).normalize();
+    camera.position.copy(center).addScaledVector(direction, 350);
+    controls.current.update();
+  }, [instances, selectedId, camera]);
+  return <OrbitControls ref={controls} makeDefault minDistance={150} maxDistance={430} target={[0, -12, 3]} enableDamping dampingFactor={0.08} />;
+}
+
 function HeadScene({ landmarks, surfaceRevision, onSurfacesReady }: {
   landmarks: LandmarkFile['points'];
   surfaceRevision: number;
@@ -1000,7 +1020,7 @@ function HeadScene({ landmarks, surfaceRevision, onSurfacesReady }: {
         position={[0, -145, 0]}
         userData={{ excludeFromScientificScreenshot: true }}
       />
-      <OrbitControls makeDefault minDistance={150} maxDistance={430} target={[0, -12, 3]} enableDamping dampingFactor={0.08} />
+      <SceneOrbit instances={project.instances} selectedId={selectedInstanceId} />
     </>
   );
 }
@@ -1032,6 +1052,15 @@ function createScientificSceneCapture(
   camera: THREE.Camera,
 ): CaptureScientificScene {
   return (request?: WorkerCaptureRequest) => {
+    if (!request && camera instanceof THREE.PerspectiveCamera) {
+      const region = gl.domElement.closest('.head-viewport');
+      if (region) {
+        const copy = camera.clone();
+        copy.aspect = region.clientWidth / region.clientHeight;
+        copy.updateProjectionMatrix();
+        return captureScientificScene(gl, scene, copy, calculateScreenshotSize(region.clientWidth, region.clientHeight, gl.getPixelRatio()));
+      }
+    }
     if (!request || !(camera instanceof THREE.PerspectiveCamera)) {
       return captureScientificScene(gl, scene, camera);
     }
@@ -1341,7 +1370,7 @@ export function HeadViewport() {
       <div className="viewport-overlay top-left">
         {surfaceStatus.state !== 'verified' && (
           <div className={`surface-model-status is-${surfaceStatus.state}`} title={surfaceStatus.issue ?? undefined}>
-            {surfaceStatus.state === 'loading' ? 'HEAD MODEL LOADING…' : 'HEAD MODEL UNAVAILABLE'}
+            {surfaceStatus.state === 'loading' ? 'Loading head model…' : 'Head model unavailable'}
           </div>
         )}
         {project.instances.length > 0 && <div className="patch-tabs">
@@ -1356,10 +1385,10 @@ export function HeadViewport() {
       </div>
 
       {selected && <div className="viewport-overlay top-right mapping-console">
-        <div className="mapping-console-title"><span>ARRAY CONTROL</span><code>{instanceEditMode === 'group' ? 'PATCH' : 'SINGLE'}</code></div>
+        <div className="mapping-console-title"><span>Array control</span></div>
         <div className="segmented full-width">
-          <button disabled={!editable} className={instanceEditMode === 'group' ? 'active' : ''} onClick={() => setInstanceEditMode('group')}>PATCH</button>
-          <button disabled={!editable} className={instanceEditMode === 'individual' ? 'active' : ''} onClick={() => setInstanceEditMode('individual')}>SINGLE</button>
+          <button disabled={!editable} className={instanceEditMode === 'group' ? 'active' : ''} onClick={() => setInstanceEditMode('group')}>Patch</button>
+          <button disabled={!editable} className={instanceEditMode === 'individual' ? 'active' : ''} onClick={() => setInstanceEditMode('individual')}>Single</button>
         </div>
         <div className="position-pad" aria-label="Array position controls">
           <button disabled={!editable} onClick={() => nudge(0, 5)}>A</button>
@@ -1368,7 +1397,7 @@ export function HeadViewport() {
           <button disabled={!editable} onClick={() => nudge(0, -5)}>P</button>
         </div>
         {instanceEditMode === 'group' && <div className="mapping-rotation">
-          <span>MAPPING ROTATION</span>
+          <span>Rotation</span>
           <div className="rotation-four">
             {[-5, -1, 1, 5].map((degrees) => <button key={degrees} disabled={!editable} onClick={() => selected && rotateMapping(selected.id, -degrees * Math.PI / 180)}>{degrees > 0 ? '+' : '−'}{Math.abs(degrees)}°</button>)}
           </div>
@@ -1377,7 +1406,7 @@ export function HeadViewport() {
 
       {overlaps.length > 0 && (
         <div className="viewport-overlay overlap-warning">
-          <strong>LAYOUT OVERLAP</strong>
+          <strong>Layout overlap</strong>
           <span>{overlaps.length} collision{overlaps.length === 1 ? '' : 's'}, minimum {Math.min(...overlaps.map((item) => item.minimumDistanceMm)).toFixed(1)} mm</span>
         </div>
       )}
@@ -1388,21 +1417,21 @@ export function HeadViewport() {
         {displayedFunctionalTarget && (
           <div className="target-map-legend">
             <strong>{displayedFunctionalTarget.target.label}</strong>
-            <span>{displayedFunctionalTarget.provenance.statistic.toUpperCase()}</span>
+            <span>{displayedFunctionalTarget.provenance.statistic.replaceAll('-', ' ')}</span>
             <i aria-hidden="true" />
             <div className="target-map-range"><small>{targetDisplayRange?.[0].toFixed(2)}</small><small>{targetDisplayRange?.[1].toFixed(2)}</small></div>
           </div>
         )}
         {anatomicalCoverageEnabled && (
           <div className="coverage-map-legend">
-            <strong>GEOMETRIC ANATOMICAL COVERAGE</strong>
+            <strong>Anatomical coverage</strong>
             <span>{anatomicalCoverageStatus === 'loading'
-              ? 'CALCULATING ATLAS OVERLAP…'
+              ? 'Calculating overlap…'
               : anatomicalCoverageStatus === 'error'
-                ? 'ANALYSIS UNAVAILABLE'
+                ? 'Analysis unavailable'
                 : anatomicalCoverageMode === 'region'
-                  ? anatomicalCoverage?.regions.find((region) => region.regionIndex === selectedCoverageRegionIndex)?.labelEn ?? 'SELECT REGION'
-                  : 'OVERALL MOSAIC'}</span>
+                  ? anatomicalCoverage?.regions.find((region) => region.regionIndex === selectedCoverageRegionIndex)?.labelEn ?? 'Select region'
+                  : 'Overall mosaic'}</span>
             {anatomicalCoverageStatus === 'ready' && anatomicalCoverage?.regions.slice(0, 5).map((region) => (
               <div className={`coverage-legend-row ${anatomicalCoverageMode === 'region' && selectedCoverageRegionIndex !== region.regionIndex ? 'is-muted' : ''}`} key={`${region.atlasId}:${region.labelEn}`}>
                 <i style={{ backgroundColor: coverageRegionColors.get(region.regionIndex) }} />
@@ -1419,9 +1448,9 @@ export function HeadViewport() {
           />
         )}
         <div className="legend">
-          <span><i className="source-dot" /> SOURCE</span><span><i className="detector-dot" /> DETECTOR</span>
-          <span>{project.instances.length} PATCH{project.instances.length === 1 ? '' : 'ES'}</span>
-          {project.digitizerSessions.length > 0 && <span>{project.digitizerSessions.reduce((sum, session) => sum + session.points.length, 0)} DIGITIZED PTS</span>}
+          <span><i className="source-dot" /> Source</span><span><i className="detector-dot" /> Detector</span>
+          <span>{project.instances.length} patch{project.instances.length === 1 ? '' : 'es'}</span>
+          {project.digitizerSessions.length > 0 && <span>{project.digitizerSessions.reduce((sum, session) => sum + session.points.length, 0)} digitized points</span>}
         </div>
       </div>
       <ScientificScreenshotButton

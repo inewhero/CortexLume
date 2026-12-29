@@ -18,7 +18,7 @@ describe('HeadViewport surface readiness', () => {
     fireEvent.click(screen.getByRole('button', { name: `Copy message: ${message}` }));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(message));
-    expect(screen.getByRole('button')).toHaveTextContent('COPIED');
+    expect(screen.getByRole('button')).toHaveTextContent('Copied');
   });
 
   it('renders a minimal accessible screenshot action and prevents duplicate capture while pending', () => {

@@ -20,7 +20,7 @@ const LayoutEditor = lazy(async () => {
 });
 
 function WorkspaceLoadingFallback({ label }: { label: string }) {
-  return <div className="workspace-loading" role="status">LOADING {label}…</div>;
+  return <div className="workspace-loading" role="status">Loading {label}…</div>;
 }
 
 function PanelFrame({ title, side, collapsed = false, children }: {
@@ -115,13 +115,13 @@ export function App() {
         <PanelFrame title="Optode Design" side="left" collapsed={!leftVisible}>
           <div className="scroll-panel">
             <TargetPicker target={manualTarget} onChange={setManualTarget} disabled={busy || placing} onToast={setToast} />
-            <Suspense fallback={<WorkspaceLoadingFallback label="2D EDITOR" />}><LayoutEditor /></Suspense>
+            <Suspense fallback={<WorkspaceLoadingFallback label="2D editor" />}><LayoutEditor /></Suspense>
             <LayoutLibrary />
             <BidsSettings />
           </div>
         </PanelFrame>
         <PanelFrame title="3D Align">
-          <Suspense fallback={<WorkspaceLoadingFallback label="3D VIEW" />}><HeadViewport /></Suspense>
+          <Suspense fallback={<WorkspaceLoadingFallback label="3D view" />}><HeadViewport /></Suspense>
           <button className="boundary-toggle boundary-left" onClick={() => setLeftVisible((value) => !value)} title={leftVisible ? 'Collapse Optode Design' : 'Open Optode Design'}>{leftVisible ? '‹' : '›'}</button>
           <button className="boundary-toggle boundary-right" onClick={() => setRightVisible((value) => !value)} title={rightVisible ? 'Collapse Info Panel' : 'Open Info Panel'}>{rightVisible ? '›' : '‹'}</button>
         </PanelFrame>

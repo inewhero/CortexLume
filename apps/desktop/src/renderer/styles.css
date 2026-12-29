@@ -94,8 +94,8 @@ input:focus, select:focus { border-color: #2b3437; outline: 1px solid #2b3437; o
 .window-controls .window-close:hover { background: #b63d35; }
 
 .workspace {
-  --left-width: clamp(360px, 28vw, 440px);
-  --right-width: clamp(300px, 22vw, 350px);
+  --left-width: 25vw;
+  --right-width: 25vw;
   --left-space: var(--left-width);
   --right-space: var(--right-width);
   --slide: 200ms;
@@ -162,7 +162,7 @@ input:focus, select:focus { border-color: #2b3437; outline: 1px solid #2b3437; o
 .canvas-actions .add-detector:hover { color: #fff; background: #106f9c; }
 .canvas-actions .remove-point { color: #a32c22; }
 .editor-actions, .file-actions { display: flex; gap: 5px; margin-top: 8px; }
-.editor-actions button { flex: 1; text-transform: uppercase; }
+.editor-actions button { flex: 1; }
 .file-actions button { min-width: 0; flex: 1; padding: 0 2px; font-size: var(--text-meta); }
 .file-actions button[aria-expanded="true"] { background: #293235; color: #fff; }
 .library-panel summary { cursor: pointer; }
@@ -193,7 +193,7 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .parameter-grid label, .project-name-field, .parameter-field { min-width: 0; display: grid; gap: 4px; }
 .parameter-grid label > span, .project-name-field > span, .parameter-field > span,
 .selection-heading span, .selection-block dt, .target-choice button span:first-child {
-  margin: 0; font: 700 var(--text-meta)/1.35 var(--font-ui); color: #596366; letter-spacing: .06em; text-transform: uppercase;
+  margin: 0; font: 700 var(--text-meta)/1.35 var(--font-ui); color: #596366;
 }
 .parameter-grid input, .parameter-grid select { width: 100%; }
 .bids-subtitle { margin: 9px 0 6px; color: var(--muted); font-size: var(--text-meta); font-weight: 800; letter-spacing: .1em; }
@@ -289,13 +289,10 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
   letter-spacing: 0.08em;
 }
 .panel-left .workspace-loading { height: 360px; background: #f1f3f1; }
-/* Grow the WebGL surface before revealing it, shrink after the slide.
-   Only the clipping viewport changes width during the transition. */
+/* Keep the camera and drawing buffer fixed throughout panel motion. */
 .scene-frame {
-  --scene-width: calc(100vw - var(--left-space) - var(--right-space) - 2px);
-  position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 100%;
-  width: var(--scene-width); min-width: var(--scene-width);
-  transition: width 0s var(--slide);
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  width: 100vw; height: 100%;
 }
 .head-viewport canvas { display: block; }
 .viewport-overlay { position: absolute; z-index: 5; pointer-events: none; }
@@ -498,7 +495,7 @@ code { color: #4e585c; background: transparent; font: var(--text-meta)/1.2 var(-
 .material-swatch:hover { outline-color: #1f292b; }
 .layer-material-popover { position: absolute; z-index: 40; top: 27px; right: 28px; width: 220px; padding: 9px; color: #283033; background: #f5f6f3; border: 1px solid #687375; box-shadow: 0 12px 28px #10171938; }
 .material-popover-title { display: flex; align-items: center; justify-content: space-between; padding-bottom: 7px; border-bottom: 1px solid #c6cdca; }
-.material-popover-title strong { font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
+.material-popover-title strong { font-size: 9px; }
 .material-popover-title code { width: auto; color: #283235; }
 .material-color-field { display: grid; grid-template-columns: 48px 42px 1fr; align-items: center; gap: 7px; margin-top: 8px; }
 .material-color-field > span, .material-opacity-field > span { color: var(--muted); font-size: var(--text-meta); font-weight: 800; letter-spacing: .08em; }
