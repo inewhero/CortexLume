@@ -1,6 +1,6 @@
 # CortexLume User Guide
 
-CortexLume is a Windows workstation for designing fNIRS source–detector arrays, placing them on a template head, checking functional and anatomical coverage, validating digitized geometry, and exporting results for downstream analysis.
+CortexLume is a Windows and Linux desktop application for designing fNIRS source–detector arrays, placing them on a template head, checking functional and anatomical coverage, validating digitized geometry, and exporting results for downstream analysis.
 
 [Watch the desktop demo (1080p)](./media/CortexLume.mp4)
 

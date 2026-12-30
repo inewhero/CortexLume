@@ -9,16 +9,16 @@ https://github.com/user-attachments/assets/55791106-5a0e-4d60-a5a3-d308cb1656cd
 
 ## Get started
 
-Download the [Windows installer](https://github.com/inewhero/CortexLume/releases/latest) and run `CortexLume-*-win-x64-Setup.exe`. For Linux, see the [development preview](./docs/LINUX.md).
+Download the [latest release](https://github.com/inewhero/CortexLume/releases/latest) for Windows or Linux x64. Choose the Windows installer, the [Linux Debian package](./docs/LINUX.md#install-the-debian-package) or the portable ZIP for your platform.
 
-Choose a target, check the starter array and select Place in 3D. Follow the [user guide](./wiki/Home.md) or open an [example project](./examples/README.md).
+Choose a target, check the starter array and select Place in 3D. Follow the [user guide](https://github.com/inewhero/CortexLume/wiki) or open an [example project](./examples/README.md).
 
 ### Install with your AI coding agent
 
 Give your local coding agent this prompt.
 
 ```text
-Install CortexLume for Windows and connect its local MCP server using
+Install CortexLume for my operating system and connect its local MCP server using
 https://github.com/inewhero/CortexLume/blob/main/AGENT_README.md
 ```
 

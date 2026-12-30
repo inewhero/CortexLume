@@ -19,7 +19,7 @@ Scientific assets are integrity-checked during build and at runtime. Reproducibl
 
 ## Development
 
-Requirements: Node.js 24, pnpm 10.30.0, and Python 3.12. The following setup is for Windows; see [Linux development](./LINUX.md) for POSIX commands. Python development, build, and test scripts select the platform automatically.
+Requirements: Node.js 24, pnpm 10.30.0, and Python 3.12. The following setup is for Windows; see [Linux development](./LINUX.md#develop) for POSIX commands. Python development, build, and test scripts select the platform automatically.
 
 ```powershell
 pnpm install
@@ -37,4 +37,4 @@ pnpm test
 pnpm build
 ```
 
-Create the Windows installer and portable package with `pnpm package:win`. Build artifacts are written under `apps/desktop/out/make`.
+Create the Windows installer and portable package with `pnpm package:win`. On Linux, use `pnpm package:linux` to build the portable ZIP. See [Linux packaging and release checks](./LINUX.md#verify-and-package) for the Debian package. Build artifacts are written under `apps/desktop/out/make`.

@@ -4,17 +4,25 @@ CortexLume gives AI agents a local MCP interface for planning fNIRS layouts, wri
 
 ## Install and connect
 
-The published installation below is for Windows. For the Linux development preview,
-follow [Linux setup and packaging](./docs/LINUX.md), extract the complete portable
-ZIP, and use the absolute `CortexLume` executable path (without `.exe`) with the
-same `--mcp-stdio` and authorized `--mcp-root` arguments. Linux MCP currently
-requires an active display or an `xvfb-run -a` wrapper. Do not claim macOS support
-until a native bundle has been built and validated.
+Detect the operating system and CPU architecture. Use the [latest stable release](https://github.com/inewhero/CortexLume/releases/latest) for Windows or Linux x64. If the selected release is still publishing, wait for its platform assets. The examples ZIP is optional.
 
-1. Download `CortexLume-*-win-x64-Setup.exe` from the latest stable release at <https://github.com/inewhero/CortexLume/releases/latest>.
-2. Run the installer, complete the per-user Windows installation, and locate the installed `CortexLume.exe` for MCP configuration.
-3. Ask the user which project folders CortexLume may read and write.
-4. Add CortexLume to the current client's MCP configuration as a stdio server:
+- **Windows x64**. Run `CortexLume-<version>-win-x64-setup.exe` and locate the installed `CortexLume.exe`. For a portable installation, extract the complete Windows portable ZIP.
+- **Linux x64**. On Ubuntu, prefer `CortexLume-<version>-linux-x64-setup.deb` and use `/usr/bin/cortexlume`. For a user-local install, extract the complete Linux portable ZIP and use the absolute path to `CortexLume-linux-x64/CortexLume`. Follow the [Linux guide](./docs/LINUX.md) for installation and sandbox requirements.
+
+Confirm the approved project folders and configure a local stdio server in the current client. Replace the sample paths with absolute paths on the user's machine.
+
+### Linux
+
+```text
+command: /usr/bin/cortexlume
+args:
+  - --mcp-stdio
+  - --mcp-root=/home/researcher/projects
+```
+
+Linux MCP needs a display. On a headless host with Xvfb installed, use `xvfb-run` as the command and prepend `-a` and the absolute executable path to the arguments above.
+
+### Windows
 
 ```text
 command: C:\Path\To\CortexLume.exe
@@ -22,6 +30,8 @@ args:
   - --mcp-stdio
   - --mcp-root=D:\authorized-projects
 ```
+
+### Verify the connection
 
 Add one `--mcp-root=<absolute-path>` argument for each user-approved root. Use the MCP configuration mechanism native to the current client. Do not start an HTTP server or grant broader filesystem access.
 
@@ -110,6 +120,12 @@ The desktop executable also accepts a project path directly:
 
 ```powershell
 & "C:\Path\To\CortexLume.exe" "D:\authorized-projects\study.cortexlume"
+```
+
+On Linux with the Debian package, use
+
+```sh
+cortexlume "/home/researcher/projects/study.cortexlume"
 ```
 
 This opens a new desktop process and does not replace unsaved work in another CortexLume window.

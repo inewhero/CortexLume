@@ -2,16 +2,33 @@
 
 ![First launch with the starter array](./media/design.png)
 
-## Install the Windows application
+## Choose a download
 
-1. Open the [latest CortexLume release](https://github.com/inewhero/CortexLume/releases/latest).
-2. Download **`CortexLume-<version>-win-x64-Setup.exe`**.
-3. Run the setup executable and allow it to finish.
-4. CortexLume starts automatically when installation completes. Use the new Desktop or Start Menu shortcut on later launches.
+Open the [latest release](https://github.com/inewhero/CortexLume/releases/latest) and expand **Assets**. Choose the file for your operating system and x64 processor. Both platforms include the scientific runtime and template data.
 
-The setup executable is the normal Windows installer. The portable ZIP is for a no-install copy, and the examples ZIP contains tutorial data only.
+### Windows
+
+Run `CortexLume-<version>-win-x64-setup.exe`. CortexLume opens after installation. Use the Desktop or Start Menu shortcut for later launches.
 
 CortexLume uses a per-user installation under `%LOCALAPPDATA%\CortexLume`; the installer does not ask for a destination folder. Windows also registers **CortexLume Workstation** under Installed apps. To remove it, use Windows Installed apps or **Uninstall CortexLume** in the Start Menu. Project files are not removed during uninstall.
+
+### Linux
+
+On Ubuntu 22.04 or 24.04 x64, download `CortexLume-<version>-linux-x64-setup.deb`. Open a terminal in the download folder. For version 1.4.0, run
+
+```sh
+sudo apt install ./CortexLume-1.4.0-linux-x64-setup.deb
+cortexlume
+```
+
+Use the filename you downloaded if the version differs. Start the app as your regular desktop user. The package also adds CortexLume to the application menu. See the [Linux guide](https://github.com/inewhero/CortexLume/blob/main/docs/LINUX.md) for updates, removal and MCP configuration.
+
+### Portable ZIP
+
+Extract the entire archive to a permanent folder. Keep the executable, libraries and `resources` together.
+
+- **Windows**. Extract `CortexLume-<version>-win-x64-portable.zip` and launch `CortexLume.exe`.
+- **Linux**. Extract `CortexLume-<version>-linux-x64-portable.zip` with `unzip`. Open the extracted `CortexLume-linux-x64` folder and run `./CortexLume`. Use `./install-desktop-entry.sh` there if you want a menu shortcut.
 
 ## First launch
 
@@ -30,9 +47,5 @@ Download `CortexLume-<version>-examples.zip` from the release page and extract i
 - `05-nifti-functional-target`: validated NIfTI functional target.
 
 Open a `.cortexlume` file with **Info Panel → Open**.
-
-## Portable build
-
-The release also provides `CortexLume-<version>-win-x64-portable.zip`. Extract the entire archive before starting `CortexLume.exe`; do not run it from inside the ZIP. The portable build does not provide the installed-app entry or installer-managed shortcuts.
 
 Next: [Design and 3D Alignment](Design-and-3D-Alignment).

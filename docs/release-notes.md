@@ -17,4 +17,4 @@ Choose a target, build an array and place it on the template head. CortexLume no
 
 ### Downloads
 
-On Windows, choose the setup executable or the portable ZIP. The examples ZIP is optional. See the [Linux preview guide](https://github.com/inewhero/CortexLume/blob/v1.4.0/docs/LINUX.md) for Linux packages.
+Windows x64 offers an installer and a portable ZIP. [Linux x64](https://github.com/inewhero/CortexLume/blob/main/docs/LINUX.md) offers a Debian package and a portable ZIP. Both platforms use the same optional examples ZIP.

@@ -11,7 +11,7 @@ The optional CortexLume example dataset provides ready-to-open projects and matc
 3. Extract the complete ZIP to a writable study or tutorial folder.
 4. Open the extracted case folder and read its short `README.md` before opening the project.
 
-The examples ZIP is tutorial data, not the application installer. Install CortexLume with `CortexLume-<version>-win-x64-Setup.exe` first.
+The same examples work on Windows and Linux. [Set up CortexLume](Installation-and-First-Launch) first, then open the project from **Info Panel → Open**.
 
 Each case is self-contained. Its `.cortexlume` file is the editable project, while the `data/` folder contains the input or machine-readable source used by that example. Save experiments under a new project name so the supplied reference remains available.
 
