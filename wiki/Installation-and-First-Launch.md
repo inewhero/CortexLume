@@ -14,10 +14,10 @@ CortexLume uses a per-user installation under `%LOCALAPPDATA%\CortexLume`; the i
 
 ### Linux
 
-On Ubuntu 22.04 or 24.04 x64, download `CortexLume-<version>-linux-x64-setup.deb`. Open a terminal in the download folder. For version 1.4.0, run
+On Ubuntu 22.04 or 24.04 x64, download `CortexLume-<version>-linux-x64-setup.deb`. Open a terminal in the download folder. For version 1.4.1, run
 
 ```sh
-sudo apt install ./CortexLume-1.4.0-linux-x64-setup.deb
+sudo apt install ./CortexLume-1.4.1-linux-x64-setup.deb
 cortexlume
 ```
 

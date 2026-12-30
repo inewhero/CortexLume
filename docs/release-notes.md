@@ -1,20 +1,11 @@
-## CortexLume 1.4.0
+## CortexLume 1.4.1
 
-Choose a target, build an array and place it on the template head. CortexLume now ranks placements directly from the 2D editor and can compare alternative designs through a local AI agent.
+- Fixed an IPC error that prevented anatomical coverage analysis with more than 128 visible channels. Overall Mosaic and Single Region now support up to 256 visible channels per request. Existing path and payload limits still apply.
+- Added a message showing the visible channel count and limit when a layout exceeds 256 channels.
+- Updated the [Linux installation guide](https://github.com/inewhero/CortexLume/blob/v1.4.1/docs/LINUX.md), [user guide](https://github.com/inewhero/CortexLume/wiki/Installation-and-First-Launch) and [MCP setup instructions](https://github.com/inewhero/CortexLume/blob/v1.4.1/AGENT_README.md).
 
-### Array design and alignment
-
-- Start from a built-in holder or high-density patch. Edit triangular, pentagonal and hexagonal grids or place optodes freely.
-- Solve adjacent or distance-based channels. Check paths that cross another optode before placing the patch.
-- Place a patch against a Neurosynth map, atlas region or imported NIfTI target. Review alternative placements when another patch occupies the preferred site.
-- Continue numbering across patches, rename individual instances and inspect cortical projections and channel-path atlas probabilities.
-
-### Lab and research workflows
-
-- Print a one-page A4 setup sheet with placement views, 2D channel diagrams and space for five landmark measurements.
-- Use the local MCP server to compare candidates, preview the workspace, capture transparent figures and export BrainNet or AtlasViewer bundles.
-- Follow the [user guide](https://github.com/inewhero/CortexLume/wiki) or try the optional examples included with this release.
+Existing projects can be opened directly. The scientific calculation methods are unchanged.
 
 ### Downloads
 
-Windows x64 offers an installer and a portable ZIP. [Linux x64](https://github.com/inewhero/CortexLume/blob/main/docs/LINUX.md) offers a Debian package and a portable ZIP. Both platforms use the same optional examples ZIP.
+Windows x64 offers an installer and a portable ZIP. [Linux x64](https://github.com/inewhero/CortexLume/blob/v1.4.1/docs/LINUX.md) offers a Debian package and a portable ZIP. Both platforms use the same optional examples ZIP.

@@ -6,10 +6,10 @@ The [portable build](https://github.com/inewhero/CortexLume/actions/runs/5260154
 
 ## Install the Debian package
 
-Choose `CortexLume-<version>-linux-x64-setup.deb` for an application menu entry and a system command. Open a terminal in the download folder. The examples below use v1.4.0. Substitute the filename of the release you downloaded.
+Choose `CortexLume-<version>-linux-x64-setup.deb` for an application menu entry and a system command. Open a terminal in the download folder. The examples below use v1.4.1. Substitute the filename of the release you downloaded.
 
 ```sh
-sudo apt install ./CortexLume-1.4.0-linux-x64-setup.deb
+sudo apt install ./CortexLume-1.4.1-linux-x64-setup.deb
 cortexlume
 ```
 
@@ -20,7 +20,7 @@ Launch CortexLume as your regular user. The package installs under `/opt/CortexL
 Choose `CortexLume-<version>-linux-x64-portable.zip` for a standalone folder. Extract it on Linux so the executable permissions and symlinks survive.
 
 ```sh
-unzip CortexLume-1.4.0-linux-x64-portable.zip
+unzip CortexLume-1.4.1-linux-x64-portable.zip
 cd CortexLume-linux-x64
 ./CortexLume
 ```
