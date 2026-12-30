@@ -6,7 +6,7 @@
   "scienceRequestBytes": 8388608,
   "scienceResponseBytes": 16777216,
   "projectOperationTimeoutMs": 120000,
-  "maximumChannels": 128,
+  "maximumChannels": 256,
   "maximumPathPointsPerChannel": 129,
   "maximumTotalPathPoints": 16000,
   "maximumTotalSegments": 15872,

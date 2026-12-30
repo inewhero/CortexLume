@@ -1,3 +1,4 @@
+import { ANATOMICAL_COVERAGE_LIMITS } from '@cortexlume/contracts';
 import type {
   AnatomicalCoverageAnalysis,
   AnatomicalCoverageRequest,
@@ -64,6 +65,12 @@ export function requestAnatomicalCoverage(
   request: AnatomicalCoverageRequest,
   analyze: (request: AnatomicalCoverageRequest) => Promise<AnatomicalCoverageAnalysis>,
 ): Promise<AnatomicalCoverageAnalysis> {
+  const limit = ANATOMICAL_COVERAGE_LIMITS.maximumChannels;
+  if (request.channels.length > limit) {
+    return Promise.reject(new Error(
+      `${request.channels.length} visible channels exceed the coverage limit of ${limit}. Hide a patch and retry.`,
+    ));
+  }
   const key = anatomicalCoverageRequestKey(request);
   const cached = resultCache.get(key);
   if (cached) return cached;

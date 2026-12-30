@@ -223,13 +223,13 @@ describe('LayoutDefinitionSchema', () => {
     expect(tooManyChannels.success).toBe(false);
     if (!tooManyChannels.success) {
       expect(tooManyChannels.error.issues.map((issue) => issue.message)).toContain(
-        'coverage_request_limit_exceeded:maximumChannels:129:128',
+        `coverage_request_limit_exceeded:maximumChannels:${limits.maximumChannels + 1}:${limits.maximumChannels}`,
       );
     }
 
-    const maximumPointCounts = Array.from({ length: limits.maximumChannels }, () => (
-      limits.maximumTotalPathPoints / limits.maximumChannels
-    ));
+    // Saturate both geometry budgets without depending on the channel ceiling.
+    const pathCount = limits.maximumTotalPathPoints - limits.maximumTotalSegments;
+    const maximumPointCounts = Array.from({ length: pathCount }, () => limits.maximumTotalPathPoints / pathCount);
     expect(maximumPointCounts.every(Number.isInteger)).toBe(true);
     const maximumPoints = {
       channels: maximumPointCounts.map((pointCount, index) => budgetChannel(index, pointCount)),
@@ -246,9 +246,7 @@ describe('LayoutDefinitionSchema', () => {
       ))).toBe(true);
     }
 
-    const maximumSegments = {
-      channels: Array.from({ length: limits.maximumChannels }, (_, index) => budgetChannel(index, 125)),
-    };
+    const maximumSegments = maximumPoints;
     expect(AnatomicalCoverageRequestSchema.safeParse(maximumSegments).success).toBe(true);
     const segmentPlusOne = {
       channels: [
@@ -270,8 +268,8 @@ describe('LayoutDefinitionSchema', () => {
     expect(ordinaryNumbers.success).toBe(true);
     const byteHeavy = AnatomicalCoverageRequestSchema.safeParse({
       channels: Array.from(
-        { length: limits.maximumChannels },
-        (_, index) => budgetChannel(index, 125, -1.2345678901234567e-123),
+        { length: pathCount },
+        (_, index) => budgetChannel(index, maximumPointCounts[index]!, -1.2345678901234567e-123),
       ),
     });
     expect(byteHeavy.success).toBe(false);

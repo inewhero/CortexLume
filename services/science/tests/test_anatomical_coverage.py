@@ -495,11 +495,12 @@ def test_anatomical_coverage_request_limits_accept_maximum_and_reject_maximum_pl
     # 1, maximum and maximum+1 channels.
     _budget_request([2])
     _budget_request([2] * maximum_channels)
-    with pytest.raises(ValidationError, match=r"maximumChannels:129:128"):
+    with pytest.raises(ValidationError, match=rf"maximumChannels:{maximum_channels + 1}:{maximum_channels}"):
         _budget_request([2] * (maximum_channels + 1))
 
     # The point budget is independently reachable: 128 channels x 125 points.
-    maximum_point_counts = [maximum_points // maximum_channels] * maximum_channels
+    path_count = maximum_points - maximum_segments
+    maximum_point_counts = [maximum_points // path_count] * path_count
     assert sum(maximum_point_counts) == maximum_points
     _budget_request(maximum_point_counts)
     with pytest.raises(ValidationError, match="maximumTotalPathPoints"):
@@ -507,7 +508,7 @@ def test_anatomical_coverage_request_limits_accept_maximum_and_reject_maximum_pl
 
     # The segment budget's +1 case uses fewer channels, keeping points within
     # the separate point budget and every path within its 129-point bound.
-    maximum_segment_counts = [maximum_point_counts[0]] * maximum_channels
+    maximum_segment_counts = maximum_point_counts
     assert sum(point_count - 1 for point_count in maximum_segment_counts) == maximum_segments
     _budget_request(maximum_segment_counts)
     segment_plus_one_counts = [129] * 124 + [2]
@@ -518,12 +519,12 @@ def test_anatomical_coverage_request_limits_accept_maximum_and_reject_maximum_pl
 
     # High-precision coordinates exercise the independent UTF-8 serialized
     # request budget without exceeding the point/segment budgets above.
-    _budget_request([125] * maximum_channels)  # control: ordinary numbers remain admissible
+    _budget_request(maximum_point_counts)  # control: ordinary numbers remain admissible
     with pytest.raises(ValidationError, match="maximumSerializedRequestBytes"):
         AnatomicalCoverageRequest(
             channels=[
-                _budget_channel(index, 125, -1.2345678901234567e-123)
-                for index in range(maximum_channels)
+                _budget_channel(index, count, -1.2345678901234567e-123)
+                for index, count in enumerate(maximum_point_counts)
             ],
         )
 

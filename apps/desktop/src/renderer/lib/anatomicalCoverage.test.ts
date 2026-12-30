@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnatomicalCoverageRequestSchema, type AnatomicalCoverageAnalysis } from '@cortexlume/contracts';
+import { ANATOMICAL_COVERAGE_LIMITS, AnatomicalCoverageRequestSchema, type AnatomicalCoverageAnalysis } from '@cortexlume/contracts';
 import { useProjectStore } from '../store/projectStore';
 import {
   anatomicalCoverageRegionColors,
@@ -170,6 +170,28 @@ describe('anatomical coverage renderer data', () => {
     expect(selected.geometricWeights[7]).toBeCloseTo(0.4);
     expect(selected.regionIndices[2]).toBe(-1);
     expect(selected.regionIndices[7]).toBe(1);
+  });
+
+  it('keeps dense coverage in one request and reports excessive visible channels before IPC', async () => {
+    useProjectStore.getState().newProject();
+    useProjectStore.getState().placeLayout(useProjectStore.getState().activeLayoutId);
+    const request = buildAnatomicalCoverageRequest(useProjectStore.getState().project)!;
+    const { maximumChannels } = ANATOMICAL_COVERAGE_LIMITS;
+    const channels = Array.from({ length: maximumChannels + 1 }, (_, i) => ({
+      ...request.channels[i % request.channels.length]!,
+      pairId: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      channelNumber: i + 1,
+    }));
+    const analyze = vi.fn().mockResolvedValue(analysis);
+    const dense = { ...request, channels: channels.slice(0, 20 + 84 + 42) };
+    expect(dense.channels).toHaveLength(146);
+    expect(AnatomicalCoverageRequestSchema.safeParse(dense).success).toBe(true);
+    expect(AnatomicalCoverageRequestSchema.safeParse({ ...request, channels: channels.slice(1) }).success).toBe(true);
+    await requestAnatomicalCoverage(dense, analyze);
+    expect(analyze).toHaveBeenCalledWith(dense);
+    await expect(requestAnatomicalCoverage({ ...request, channels }, analyze))
+      .rejects.toThrow(`${maximumChannels + 1} visible channels exceed the coverage limit of ${maximumChannels}`);
+    expect(analyze).toHaveBeenCalledOnce();
   });
 
   it('deduplicates identical analysis requests', async () => {
